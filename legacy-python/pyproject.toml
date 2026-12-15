@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "picoducky-emu"
+version = "0.1.0"
+description = "Desktop emulator for the PicoDucky (RP2350) board: run CircuitPython HID code and DuckyScript without hardware"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+picoducky-emu = "picoducky_emu.app:main"
+
+[tool.setuptools.packages.find]
+include = ["picoducky_emu*"]
+
+[tool.setuptools.package-data]
+picoducky_emu = ["examples/*/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]

@@ -1,0 +1,18 @@
+# Rust build output
+/target/
+
+# Local test firmware builds and cloned test projects
+/testfw/
+
+# C example build directory (pico-sdk / CMake)
+/examples/c/**/build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Emulator scratch output
+*.ppm
+flash.bin

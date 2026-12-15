@@ -1,0 +1,15 @@
+REM Classic DuckyScript payload, run by the emulator's built-in interpreter.
+REM LED1 goes red while waiting, green when done.
+LED_R
+WAIT_FOR_BUTTON_PRESS
+DEFAULT_DELAY 50
+GUI r
+DELAY 500
+STRING notepad
+ENTER
+DELAY 1500
+STRINGLN Quack! This was typed by a DuckyScript payload.
+STRINGLN This line is typed three times (REPEAT 2)
+REPEAT 2
+STRINGLN Done.
+LED_G

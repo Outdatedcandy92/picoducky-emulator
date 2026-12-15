@@ -1,0 +1,24 @@
+[package]
+name = "picoducky"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "PicoDucky emulator: run real RP2350 firmware and plug it into your PC as a real USB device"
+
+[[bin]]
+name = "picoducky-emu"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+parking_lot = { workspace = true }
+pd-emu = { workspace = true }
+eframe = { workspace = true }
+egui = { workspace = true }
+serialport = { version = "4", default-features = false }
+include_dir = "0.7"
+
+[target.'cfg(windows)'.dependencies]
+rfd = "0.15"

@@ -1,0 +1,16 @@
+[package]
+name = "pd-emu"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "PicoDucky board emulator: RP2350 machine + real USB device over USB/IP"
+
+[dependencies]
+anyhow = { workspace = true }
+log = { workspace = true }
+parking_lot = { workspace = true }
+rp2350-cli = { workspace = true }
+rp2350-core = { workspace = true }
+rp2350-periph = { workspace = true }
+rp2350-usb = { workspace = true }
+fatfs = "0.3"

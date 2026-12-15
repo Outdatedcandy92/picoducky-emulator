@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.13)
+set(PICO_BOARD pico2 CACHE STRING "Board")
+include(pico_sdk_import.cmake)
+project(picoducky_demo C CXX ASM)
+pico_sdk_init()
+
+add_executable(picoducky_demo main.c usb_descriptors.c)
+target_include_directories(picoducky_demo PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+target_link_libraries(picoducky_demo PRIVATE pico_stdlib pico_unique_id hardware_pwm tinyusb_device)
+pico_add_extra_outputs(picoducky_demo)

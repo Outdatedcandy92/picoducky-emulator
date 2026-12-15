@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pd-emu",
+    "crates/picoducky",
+    "third_party/rp2350-rs/crates/*",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+authors = ["RP2350-rs Team"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Czlz/rp2350-rs"
+rust-version = "1.85"
+
+[workspace.dependencies]
+thiserror = "2"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+parking_lot = "0.12"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bytemuck = { version = "1", features = ["derive"] }
+smallvec = "1"
+bitflags = "2"
+uuid = { version = "1", features = ["v4"] }
+elf = "0.7"
+libloading = "0.8"
+clap = { version = "4", features = ["derive"] }
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland", "x11"] }
+egui = "0.37"
+
+rp2350-core = { path = "third_party/rp2350-rs/crates/rp2350-core" }
+rp2350-cpu = { path = "third_party/rp2350-rs/crates/rp2350-cpu" }
+rp2350-arm = { path = "third_party/rp2350-rs/crates/rp2350-arm" }
+rp2350-bootrom = { path = "third_party/rp2350-rs/crates/rp2350-bootrom" }
+rp2350-riscv = { path = "third_party/rp2350-rs/crates/rp2350-riscv" }
+rp2350-periph = { path = "third_party/rp2350-rs/crates/rp2350-periph" }
+rp2350-virt-periph = { path = "third_party/rp2350-rs/crates/rp2350-virt-periph" }
+rp2350-usb = { path = "third_party/rp2350-rs/crates/rp2350-usb" }
+rp2350-usb-host = { path = "third_party/rp2350-rs/crates/rp2350-usb-host" }
+rp2350-plugin = { path = "third_party/rp2350-rs/crates/rp2350-plugin" }
+rp2350-ffi = { path = "third_party/rp2350-rs/crates/rp2350-ffi" }
+rp2350-gdb = { path = "third_party/rp2350-rs/crates/rp2350-gdb" }
+rp2350-cli = { path = "third_party/rp2350-rs/crates/rp2350-cli" }
+rp2350-mcp = { path = "third_party/rp2350-rs/crates/rp2350-mcp" }
+pd-emu = { path = "crates/pd-emu" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = false
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
