@@ -32,6 +32,25 @@ jobs:
           name: picoducky-emu-x86_64-unknown-linux-gnu
           path: target/release/picoducky-emu
 
+  macos:
+    name: macOS (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release -p picoducky
+
+      - name: Test
+        run: cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picoducky-emu-aarch64-apple-darwin
+          path: target/release/picoducky-emu
+
   windows:
     name: Windows (MSVC)
     runs-on: windows-latest
