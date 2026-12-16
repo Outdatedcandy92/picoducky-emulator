@@ -46,7 +46,35 @@ visible in Windows from WSL; use **Copy files…** / **Examples…** in the app 
 
 ### macOS
 
-Real USB is not supported on macOS (there is no USB/IP client).
+1. Install the signed, notarized `usbip.app` from
+   [usbip-macos](https://github.com/karstx/usbip-macos/releases). The script downloads the pinned
+   release, checks its SHA-256, Apple signature, team ID, notarization, and USB entitlement,
+   then installs to `~/Applications` (pass another directory as the first argument):
+
+   ```sh
+   ./scripts/install-usbip-macos.sh
+   ```
+
+   Keep the app bundle intact; an unsigned rebuild does not have Apple's USB host-controller
+   entitlement. No sudo or SIP changes are needed.
+2. Build and start the emulator:
+
+   ```sh
+   cargo build --release -p picoducky
+   ./target/release/picoducky-emu
+   ```
+
+3. Flip **Plug into PC**. The emulator starts the installed app's CLI, using its local
+   USB/IP server. Restart the emulator if you installed the client after launching it.
+
+The emulator owns this client process and stops it on unplug or exit. A firmware reset
+starts a fresh attachment when the device is ready. Do not attach the same device from
+the client's menu bar app at the same time.
+
+This integration is experimental; see [Tested](#tested). Isochronous webcams/audio are
+unsupported by usbip-macos; UVC firmware must use bulk streaming.
+The USB inspector's OS-device list is currently Linux-only; the serial console uses macOS
+serial-port discovery.
 
 ## Using it
 
@@ -122,7 +150,7 @@ picoducky-emu [firmware.uf2] [--connect] [--data DIR]
  USB/IP server  127.0.0.1:3240, busid 1-1, full speed
         |
         v
- OS USB/IP client: Linux vhci_hcd  |  Windows usbip-win2
+ OS USB/IP client: Linux vhci_hcd | Windows usbip-win2 | macOS usbip-macos
         |
         v
  real OS drivers: usbhid, cdc_acm, usb-storage, uvcvideo ...
@@ -152,13 +180,26 @@ hardware. The status bar shows `Timing: real-time (CPI x)`; click it to switch t
 
 ## Building from source
 
-- Rust stable 1.85 or newer.
+- Rust stable 1.95 or newer (required by the GUI dependencies).
 - `cargo build --release -p picoducky` produces `target/release/picoducky-emu`.
 - Linux runtime: OpenGL (Mesa) plus Wayland or X11 (`libxkbcommon-x11` for X11).
 - Windows: build natively with MSVC, or cross-compile for `x86_64-pc-windows-gnullvm` (llvm-mingw).
+- macOS: build natively; real USB needs the separately installed signed `usbip.app` above.
 - Tests: `cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom`.
 
-CI (`.github/workflows/build.yml`) builds Linux and Windows release binaries and runs the tests.
+Optional macOS integration tests (require the signed client, attach real USB devices, and run
+one at a time). The CircuitPython test checks the REPL, writes and reads 8 KiB on the mounted
+`CIRCUITPY` drive and verifies it from the firmware, moves the mouse right and back in a
+focused test window, then resets and replugs. The UVC test attaches bulk-streaming TinyUSB
+`video_capture` firmware (`crates/picoducky/tests/macos_usb/video_capture_bulk.uf2`) and
+checks that macOS lists the camera. Eject any `CIRCUITPY` drive first and leave the mouse
+still while they run:
+
+```sh
+cargo test -p picoducky --test macos_usb -- --ignored --nocapture
+```
+
+CI (`.github/workflows/build.yml`) builds Linux, Windows, and macOS release binaries and runs tests.
 
 ## Tested
 
@@ -172,6 +213,13 @@ Verified on Linux (WSL2, kernel 6.18) over real USB/IP:
 | CircuitPython 10.3.1 | REPL over `/dev/ttyACM0`, 1 MiB CIRCUITPY disk, HID reports; the docs example typed `[WIN+r]notepad⏎Hello from PicoDucky!⏎` |
 | Bundled pico-sdk demo | Rainbow LED1, LED0 green/blue on button, button types "Hello from PicoDucky!", serial logs |
 
+On macOS 27.2 (Apple Silicon), usbip-macos 0.1.0 with CircuitPython 10.3.1:
+CDC serial enumerated and answered the REPL; an 8 KiB file written to the mounted
+`CIRCUITPY` drive read back correctly from both macOS and the firmware; HID mouse reports
+moved the pointer; firmware reset and unplug/replug reattached successfully. Bulk-streaming
+TinyUSB `video_capture` enumerated as a camera (UVCAssistant bound). Keyboard input and
+receiving video frames on macOS have not been tested.
+
 ## Limitations
 
 - USB full speed only.
@@ -179,7 +227,8 @@ Verified on Linux (WSL2, kernel 6.18) over real USB/IP:
 - No TrustZone / MPU.
 - PIO timing is approximate.
 - Wi-Fi / Bluetooth do not apply (the board has neither).
-- No real USB on macOS; the Windows path is untested so far.
+- macOS testing is limited to the checks above; the Windows path remains untested.
+- macOS USB/IP does not support isochronous webcams/audio; the OS-device inspector is Linux-only.
 
 ## Credits and licenses
 

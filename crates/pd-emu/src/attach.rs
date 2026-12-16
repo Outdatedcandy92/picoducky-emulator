@@ -7,14 +7,22 @@
 //!   `/sys/devices/platform/vhci_hcd.0/attach` - exactly what `usbip attach`
 //!   does.
 //! * Windows: usbip-win2's `usbip.exe attach`.
+//! * macOS: the separately installed, signed usbip-macos app bundle.
 
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos::platform_unsupported;
+
+#[cfg(target_os = "linux")]
 use std::io::{BufRead, BufReader, Write};
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 use std::process::{Child, ChildStdin};
+#[cfg(any(target_os = "linux", windows))]
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(any(target_os = "linux", windows))]
 use std::thread;
 
 use parking_lot::Mutex;
@@ -36,8 +44,10 @@ pub struct Attacher {
     status: Arc<Mutex<AttachStatus>>,
     /// The privileged helper finished starting and accepts commands.
     ready: Arc<AtomicBool>,
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     helper: Option<(Child, ChildStdin)>,
+    #[cfg(target_os = "macos")]
+    client: Mutex<macos::Client>,
     pub last_generation: u64,
 }
 
@@ -52,9 +62,11 @@ impl Attacher {
     pub fn new() -> Self {
         let a = Self {
             status: Arc::new(Mutex::new(AttachStatus::Idle)),
-            ready: Arc::new(AtomicBool::new(cfg!(windows))),
-            #[cfg(unix)]
+            ready: Arc::new(AtomicBool::new(cfg!(any(windows, target_os = "macos")))),
+            #[cfg(target_os = "linux")]
             helper: None,
+            #[cfg(target_os = "macos")]
+            client: Mutex::new(macos::Client::default()),
             last_generation: 0,
         };
         if let Some(why) = platform_unsupported() {
@@ -65,6 +77,10 @@ impl Attacher {
 
     #[must_use]
     pub fn status(&self) -> AttachStatus {
+        #[cfg(target_os = "macos")]
+        if let Some(error) = self.client.lock().poll() {
+            *self.status.lock() = AttachStatus::Failed(error);
+        }
         self.status.lock().clone()
     }
 
@@ -245,13 +261,13 @@ impl Attacher {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn is_root() -> bool {
     // SAFETY: geteuid has no preconditions.
     unsafe { libc_geteuid() == 0 }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 unsafe extern "C" {
     #[link_name = "geteuid"]
     fn libc_geteuid() -> u32;
@@ -443,12 +459,12 @@ pub fn run_helper() -> i32 {
 
 // ---------------------------------------------------------------- other ----
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 fn platform_unsupported() -> Option<String> {
     Some("This OS has no USB/IP client, so the board can't appear as a real USB device here.".into())
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 impl Attacher {
     #[must_use]
     pub fn needs_password(&self) -> bool {

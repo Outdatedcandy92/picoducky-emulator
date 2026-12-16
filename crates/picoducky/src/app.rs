@@ -289,8 +289,7 @@ impl PicoApp {
                             self.emu.send(Cmd::Connect(on));
                             if !on {
                                 self.attacher.last_generation = 0;
-                                // usbip-win2 would otherwise keep re-attaching.
-                                #[cfg(windows)]
+                                #[cfg(any(windows, target_os = "macos"))]
                                 self.attacher.stop();
                             }
                         }
