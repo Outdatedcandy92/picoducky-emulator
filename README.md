@@ -24,7 +24,7 @@ appears as a real webcam. Nothing on the PC side is simulated.
 curl -fsSL https://raw.githubusercontent.com/Outdatedcandy92/picoducky-emulator/main/scripts/install.sh | sh && export PATH="$HOME/.local/bin:$PATH"
 ```
 
-## Windows x64
+#### Windows x64
 
 in PowerShell:
 
@@ -43,7 +43,7 @@ When you plug in, the app runs `usbip.exe attach -r 127.0.0.1 -b 1-1`.
 picoducky-emu
 ```
 
-### Platform setup
+#### Platform setup
 
 **Linux:** runtime needs OpenGL (Mesa), Wayland or X11 (`libxkbcommon-x11` for X11),
 and libudev. Real USB needs the `vhci-hcd` kernel module. 
