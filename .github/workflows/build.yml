@@ -48,9 +48,9 @@ jobs:
             target/${{ matrix.target }}/release/deps
             target/${{ matrix.target }}/release/build
             target/${{ matrix.target }}/release/.fingerprint
-          key: ${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+          key: v2-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.target }}-
+            v2-${{ runner.os }}-${{ matrix.target }}-
 
       - name: Install Linux libraries
         if: runner.os == 'Linux'
