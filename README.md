@@ -16,65 +16,79 @@ appears as a real webcam. Nothing on the PC side is simulated.
 
 ## Quick start
 
-### Linux
+### Install or update
+
+#### macOS / Linux
 
 ```sh
-cargo build --release -p picoducky
-./target/release/picoducky-emu
+curl -fsSL https://raw.githubusercontent.com/Outdatedcandy92/picoducky-emulator/main/scripts/install.sh | sh && export PATH="$HOME/.local/bin:$PATH"
 ```
 
-1. The bundled firmware (CircuitPython 10.3.1 for Pico 2, or the PicoDucky demo) can be flashed
-   from the app, or pass your own: `picoducky-emu firmware.uf2`.
-2. Flip **Plug into PC**. The first time per session the app asks for your sudo password in an
-   in-app dialog and starts a tiny root helper (`picoducky-emu --usbip-helper`) that loads
-   `vhci-hcd` and attaches the device.
-3. The device appears in `lsusb`, `dmesg`, your file manager, etc.
+## Windows x64
 
-Runtime needs OpenGL (Mesa) and Wayland or X11 (`libxkbcommon-x11` for X11).
+in PowerShell:
 
-### Windows
+```powershell
+irm https://raw.githubusercontent.com/Outdatedcandy92/picoducky-emulator/main/scripts/install.ps1 | iex
+```
 
-Install [usbip-win2](https://github.com/vadimgrn/usbip-win2), then run `picoducky-emu.exe`.
+Install [usbip-win2](https://github.com/vadimgrn/usbip-win2/releases) separately for real USB.
+The installer does not install drivers or request administrator rights.
+
 When you plug in, the app runs `usbip.exe attach -r 127.0.0.1 -b 1-1`.
-(The Windows path is untested so far.)
 
-### WSL
+### First run
+
+```sh
+picoducky-emu
+```
+
+### Platform setup
+
+**Linux:** runtime needs OpenGL (Mesa), Wayland or X11 (`libxkbcommon-x11` for X11),
+and libudev. Real USB needs the `vhci-hcd` kernel module. 
+
+**WSL:**
 
 Under WSL the device attaches to **WSL's Linux kernel**, not to Windows. That is fine for serial
 and testing, but to type into Windows apps use the Windows build. The CIRCUITPY drive is not
-visible in Windows from WSL; use **Copy files…** / **Examples…** in the app instead (see below).
+visible in Windows from WSL; use **Copy files...** / **Examples...** in the app instead (see below).
 
-### macOS
+**macOS:** the installer also installs the signed, notarized `usbip.app` from
+[usbip-macos](https://github.com/karstx/usbip-macos/releases) into `~/Applications` if no
+client is installed there or in `/Applications`.
 
-1. Install the signed, notarized `usbip.app` from
-   [usbip-macos](https://github.com/karstx/usbip-macos/releases). The script downloads the pinned
-   release, checks its SHA-256, Apple signature, team ID, notarization, and USB entitlement,
-   then installs to `~/Applications` (pass another directory as the first argument):
-
-   ```sh
-   ./scripts/install-usbip-macos.sh
-   ```
-
-   Keep the app bundle intact; an unsigned rebuild does not have Apple's USB host-controller
-   entitlement. No sudo or SIP changes are needed.
-2. Build and start the emulator:
-
-   ```sh
-   cargo build --release -p picoducky
-   ./target/release/picoducky-emu
-   ```
-
-3. Flip **Plug into PC**. The emulator starts the installed app's CLI, using its local
-   USB/IP server. Restart the emulator if you installed the client after launching it.
-
-The emulator owns this client process and stops it on unplug or exit. A firmware reset
-starts a fresh attachment when the device is ready. Do not attach the same device from
-the client's menu bar app at the same time.
+The emulator starts the client's CLI and stops it on unplug or exit. A firmware reset
+starts a fresh attachment when ready. Restart the emulator if you installed the client
+after launching it. Do not attach the same device from the client's menu bar app simultaneously.
 
 This integration is experimental; see [Tested](#tested). Isochronous webcams/audio are
 unsupported by usbip-macos; UVC firmware must use bulk streaming.
 The USB inspector's OS-device list is currently Linux-only; the serial console uses macOS
 serial-port discovery.
+
+### Uninstall
+
+
+Uninstall removes the emulator executable and the PATH line or user PATH entry the installer
+added. Symlinked profiles are left for you to edit.
+Saved firmware and files remain in `~/.picoducky-emu` (Windows: `%APPDATA%\PicoDuckyEmulator`).
+USB/IP clients and drivers are shared dependencies and are not removed.
+
+#### macOS / Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Outdatedcandy92/picoducky-emulator/main/scripts/uninstall.sh | sh
+```
+
+#### Windows
+
+in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Outdatedcandy92/picoducky-emulator/main/scripts/uninstall.ps1 | iex
+```
+
 
 ## Using it
 
@@ -87,7 +101,7 @@ serial-port discovery.
 | LED0 (RGB) | GP19 / GP20 / GP21, common-anode (active-low) | Same |
 | B (BOOT) | BOOTSEL | Hold **B** + **Reset** to enter BOOTSEL mode, then flash a `.uf2` |
 
-Toolbar: **Pause**, **Reset**, **Flash .uf2…**, and the **Plug into PC** switch. You can also drag
+Toolbar: **Pause**, **Reset**, **Flash .uf2...**, and the **Plug into PC** switch. You can also drag
 and drop a `.uf2` onto the window. **Erase flash** wipes it, like `flash_nuke`.
 
 Inspector tabs:
@@ -104,9 +118,9 @@ The UI follows your system light/dark setting (override with `PICODUCKY_THEME=li
 ### Getting code onto it
 
 - **CircuitPython:** flash the bundled CircuitPython, plug in, and copy `code.py` (and `lib/`) onto
-  the `CIRCUITPY` drive like on real hardware. Or use **Copy files…** (or **Examples…**), which writes files
+  the `CIRCUITPY` drive like on real hardware. Or use **Copy files...** (or **Examples...**), which writes files
   directly into the CircuitPython FAT drive in flash and resets the board (handy in WSL).
-- **Other firmware:** **Flash .uf2…**, drag and drop, or pass it on the command line. The RP2350
+- **Other firmware:** **Flash .uf2...**, drag and drop, or pass it on the command line. The RP2350
   bootloader drive (`RPI-RP2`) is not emulated, so use these instead.
 
 Flash persists between runs in `~/.picoducky-emu/flash.bin` (Windows: `%APPDATA%\PicoDuckyEmulator`).
@@ -178,28 +192,55 @@ default) adaptively charges extra clock cycles per executed instruction so timer
 animations and USB timing match the wall clock. CPU-heavy code still runs slower than real
 hardware. The status bar shows `Timing: real-time (CPI x)`; click it to switch to cycle-accurate.
 
-## Building from source
+## Hacking
+
+Build and run:
+
+```sh
+cargo build --release -p picoducky;./target/release/picoducky-emu
+```
+
+Tests:
+
+```sh
+cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom
+```
 
 - Rust stable 1.95 or newer (required by the GUI dependencies).
-- `cargo build --release -p picoducky` produces `target/release/picoducky-emu`.
 - Linux runtime: OpenGL (Mesa) plus Wayland or X11 (`libxkbcommon-x11` for X11).
 - Windows: build natively with MSVC, or cross-compile for `x86_64-pc-windows-gnullvm` (llvm-mingw).
-- macOS: build natively; real USB needs the separately installed signed `usbip.app` above.
-- Tests: `cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom`.
+- macOS: build natively; real USB needs the separately installed signed `usbip.app`.
 
-Optional macOS integration tests (require the signed client, attach real USB devices, and run
-one at a time). The CircuitPython test checks the REPL, writes and reads 8 KiB on the mounted
-`CIRCUITPY` drive and verifies it from the firmware, moves the mouse right and back in a
-focused test window, then resets and replugs. The UVC test attaches bulk-streaming TinyUSB
-`video_capture` firmware (`crates/picoducky/tests/macos_usb/video_capture_bulk.uf2`) and
-checks that macOS lists the camera. Eject any `CIRCUITPY` drive first and leave the mouse
-still while they run:
+For mac source builds, install just the client with:
+
+```sh
+sh scripts/install-usbip-macos.sh
+```
+
+Optional macOS integration tests:
 
 ```sh
 cargo test -p picoducky --test macos_usb -- --ignored --nocapture
 ```
 
-CI (`.github/workflows/build.yml`) builds Linux, Windows, and macOS release binaries and runs tests.
+After committing and pushing the release changes, publish a version tag, for example:
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Run installer checks locally:
+
+```sh
+sh scripts/tests/installers.sh
+```
+
+On Windows:
+
+```powershell
+& ./scripts/tests/installers.ps1
+```
 
 ## Tested
 
@@ -213,17 +254,17 @@ Verified on Linux (WSL2, kernel 6.18) over real USB/IP:
 | CircuitPython 10.3.1 | REPL over `/dev/ttyACM0`, 1 MiB CIRCUITPY disk, HID reports; the docs example typed `[WIN+r]notepad⏎Hello from PicoDucky!⏎` |
 | Bundled pico-sdk demo | Rainbow LED1, LED0 green/blue on button, button types "Hello from PicoDucky!", serial logs |
 
-On macOS 27.2 (Apple Silicon), usbip-macos 0.1.0 with CircuitPython 10.3.1:
-CDC serial enumerated and answered the REPL; an 8 KiB file written to the mounted
-`CIRCUITPY` drive read back correctly from both macOS and the firmware; HID mouse reports
-moved the pointer; firmware reset and unplug/replug reattached successfully. Bulk-streaming
-TinyUSB `video_capture` enumerated as a camera (UVCAssistant bound). Keyboard input and
-receiving video frames on macOS have not been tested.
+Verified on macOS 27.2 (Apple Silicon) with usbip-macos 0.1.0:
+
+| Firmware | Result |
+| --- | --- |
+| CircuitPython 10.3.1 | REPL over CDC serial; 8 KiB file on the mounted CIRCUITPY drive read back from macOS and the firmware; HID mouse moved the pointer; firmware reset and unplug/replug reattached |
+| TinyUSB `video_capture` (bulk streaming) | Enumerated as a camera (UVCAssistant bound) |
 
 ## Limitations
 
 - USB full speed only.
-- The RP2350 bootloader USB drive (`RPI-RP2`) is not emulated; use **Flash .uf2…** instead.
+- The RP2350 bootloader USB drive (`RPI-RP2`) is not emulated; use **Flash .uf2...** instead.
 - No TrustZone / MPU.
 - PIO timing is approximate.
 - Wi-Fi / Bluetooth do not apply (the board has neither).

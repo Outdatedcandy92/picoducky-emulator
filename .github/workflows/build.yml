@@ -3,66 +3,104 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  linux:
-    name: Linux (x86_64-unknown-linux-gnu)
-    runs-on: ubuntu-latest
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
-      - name: Install system libraries
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev
 
+      - name: Test Unix installers
+        if: runner.os != 'Windows'
+        run: sh scripts/tests/installers.sh
+
+      - name: Test Windows installers
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: '& ./scripts/tests/installers.ps1'
+
       - name: Build
-        run: cargo build --release -p picoducky
+        run: cargo build --release --locked -p picoducky --target "${{ matrix.target }}"
 
       - name: Test
-        run: cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom
+        run: cargo test --release --locked -p picoducky -p pd-emu -p rp2350-usb -p rp2350-bootrom --target "${{ matrix.target }}"
+
+      - name: Package
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p dist
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=".exe"; fi
+          binary="target/$TARGET/release/picoducky-emu$suffix"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            codesign -s - -f "$binary"
+            codesign --verify --strict "$binary"
+          fi
+          asset="picoducky-emu-$TARGET$suffix"
+          cp "$binary" "dist/$asset"
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum "$asset" > "$asset.sha256"
+          else
+            shasum -a 256 "$asset" > "$asset.sha256"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: picoducky-emu-x86_64-unknown-linux-gnu
-          path: target/release/picoducky-emu
+          name: picoducky-emu-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
 
-  macos:
-    name: macOS (Apple Silicon)
-    runs-on: macos-latest
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Build
-        run: cargo build --release -p picoducky
-
-      - name: Test
-        run: cargo test --release -p pd-emu -p rp2350-usb -p rp2350-bootrom
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: picoducky-emu-aarch64-apple-darwin
-          path: target/release/picoducky-emu
-
-  windows:
-    name: Windows (MSVC)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Build
-        run: cargo build --release -p picoducky
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: picoducky-emu-x86_64-pc-windows-msvc
-          path: target/release/picoducky-emu.exe
+          pattern: picoducky-emu-*
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --verify-tag --generate-notes
