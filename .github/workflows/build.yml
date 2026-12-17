@@ -37,6 +37,20 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
+      # Dependency compilation dominates the slow Intel runners; reuse it across runs.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/${{ matrix.target }}/release/deps
+            target/${{ matrix.target }}/release/build
+            target/${{ matrix.target }}/release/.fingerprint
+          key: ${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.target }}-
+
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
