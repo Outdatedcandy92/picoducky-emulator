@@ -41,7 +41,9 @@ enum EscState {
 impl SerialConsole {
     #[must_use]
     pub fn connected(&self) -> bool {
-        self.conn.as_ref().is_some_and(|c| c.alive.load(Ordering::Relaxed))
+        self.conn
+            .as_ref()
+            .is_some_and(|c| c.alive.load(Ordering::Relaxed))
     }
 
     /// Called every frame. `vid_pid` identifies the attached board.
@@ -68,7 +70,9 @@ impl SerialConsole {
             return;
         }
         if self.conn.is_none() {
-            let due = self.last_probe.is_none_or(|t| t.elapsed() > Duration::from_millis(700));
+            let due = self
+                .last_probe
+                .is_none_or(|t| t.elapsed() > Duration::from_millis(700));
             if due {
                 self.last_probe = Some(Instant::now());
                 if let Some(name) = find_port(vid_pid) {
@@ -129,7 +133,11 @@ impl SerialConsole {
                     }
                     a.store(false, Ordering::Relaxed);
                 });
-                self.conn = Some(Conn { rx: in_rx, tx: out_tx, alive });
+                self.conn = Some(Conn {
+                    rx: in_rx,
+                    tx: out_tx,
+                    alive,
+                });
                 self.port = Some(name.to_string());
                 self.error = None;
             }
@@ -218,7 +226,12 @@ impl SerialConsole {
         const MAX: usize = 200_000;
         if self.text.len() > MAX {
             let cut = self.text.len() - MAX;
-            let cut = self.text.char_indices().map(|(i, _)| i).find(|&i| i >= cut).unwrap_or(cut);
+            let cut = self
+                .text
+                .char_indices()
+                .map(|(i, _)| i)
+                .find(|&i| i >= cut)
+                .unwrap_or(cut);
             self.text.drain(..cut);
         }
     }
@@ -234,9 +247,14 @@ fn find_port(vid_pid: Option<(u16, u16)>) -> Option<String> {
     #[cfg(not(target_os = "linux"))]
     {
         let (vid, pid) = vid_pid?;
-        serialport::available_ports().ok()?.into_iter().find_map(|p| match p.port_type {
-            serialport::SerialPortType::UsbPort(u) if u.vid == vid && u.pid == pid => Some(p.port_name),
-            _ => None,
-        })
+        serialport::available_ports()
+            .ok()?
+            .into_iter()
+            .find_map(|p| match p.port_type {
+                serialport::SerialPortType::UsbPort(u) if u.vid == vid && u.pid == pid => {
+                    Some(p.port_name)
+                }
+                _ => None,
+            })
     }
 }

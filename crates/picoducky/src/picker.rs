@@ -24,7 +24,13 @@ pub struct Picker {
 impl Default for Picker {
     fn default() -> Self {
         let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from);
-        let mut p = Self { open: false, mode: PickMode::Firmware, dir: home, entries: Vec::new(), path_text: String::new() };
+        let mut p = Self {
+            open: false,
+            mode: PickMode::Firmware,
+            dir: home,
+            entries: Vec::new(),
+            path_text: String::new(),
+        };
         p.refresh();
         p
     }
@@ -55,7 +61,9 @@ impl Picker {
         self.mode = PickMode::Project;
         #[cfg(windows)]
         {
-            return rfd::FileDialog::new().set_title("Folder to copy onto CIRCUITPY").pick_folder();
+            return rfd::FileDialog::new()
+                .set_title("Folder to copy onto CIRCUITPY")
+                .pick_folder();
         }
         #[cfg(not(windows))]
         {
@@ -86,7 +94,10 @@ impl Picker {
                         let is_dir = path.is_dir();
                         let ext = path.extension().map(|x| x.to_string_lossy().to_lowercase());
                         let fw = matches!(ext.as_deref(), Some("uf2" | "elf"));
-                        if is_dir || (fw && self.mode == PickMode::Firmware) || self.mode == PickMode::Project {
+                        if is_dir
+                            || (fw && self.mode == PickMode::Firmware)
+                            || self.mode == PickMode::Project
+                        {
                             Some((name, path, is_dir))
                         } else {
                             None
@@ -95,7 +106,10 @@ impl Picker {
                     .collect()
             })
             .unwrap_or_default();
-        v.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+        v.sort_by(|a, b| {
+            b.2.cmp(&a.2)
+                .then(a.0.to_lowercase().cmp(&b.0.to_lowercase()))
+        });
         self.entries = v;
     }
 

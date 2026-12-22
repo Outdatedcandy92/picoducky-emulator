@@ -13,7 +13,9 @@ use crate::board_view::BoardView;
 use crate::picker::{PickMode, Picker};
 use crate::serial::SerialConsole;
 use crate::theme::{self, Pal, semibold};
-use crate::widgets::{Icon, button, caption, card, chip, icon_button, kv, segmented, status_dot, switch};
+use crate::widgets::{
+    Icon, button, caption, card, chip, icon_button, kv, segmented, status_dot, switch,
+};
 
 /// Snapshot of the emulator state for one frame.
 struct View {
@@ -86,7 +88,10 @@ impl PicoApp {
             auto_connect,
             attach_error: None,
             screenshot: std::env::var("PICODUCKY_SCREENSHOT").ok().map(|v| {
-                let (path, secs) = v.rsplit_once(':').and_then(|(a, b)| Some((a.to_string(), b.parse().ok()?))).unwrap_or((v, 4.0));
+                let (path, secs) = v
+                    .rsplit_once(':')
+                    .and_then(|(a, b)| Some((a.to_string(), b.parse().ok()?)))
+                    .unwrap_or((v, 4.0));
                 (PathBuf::from(path), secs, false)
             }),
         }
@@ -113,7 +118,14 @@ impl PicoApp {
             boot: s.boot,
             realtime: s.realtime,
             cpi: s.cpi,
-            log: s.log.iter().rev().take(300).rev().map(|l| (l.at, l.kind, l.text.clone())).collect(),
+            log: s
+                .log
+                .iter()
+                .rev()
+                .take(300)
+                .rev()
+                .map(|l| (l.at, l.kind, l.text.clone()))
+                .collect(),
         }
     }
 
@@ -138,7 +150,10 @@ impl PicoApp {
         if self.pw.waiting && self.attacher.ready() {
             self.pw = PasswordSheet::default();
         }
-        if !v.connect || v.phase != UsbPhase::ReadyToAttach || v.generation == self.attacher.last_generation {
+        if !v.connect
+            || v.phase != UsbPhase::ReadyToAttach
+            || v.generation == self.attacher.last_generation
+        {
             return;
         }
         if matches!(self.attacher.status(), AttachStatus::Unsupported(_)) {
@@ -148,7 +163,9 @@ impl PicoApp {
             if self.pw.open || self.pw.waiting {
                 return;
             }
-            let needs = *self.needs_pw.get_or_insert_with(|| self.attacher.needs_password());
+            let needs = *self
+                .needs_pw
+                .get_or_insert_with(|| self.attacher.needs_password());
             if needs {
                 self.pw.open = true;
             } else if let Err(e) = self.attacher.start_helper(None) {
@@ -169,9 +186,16 @@ impl eframe::App for PicoApp {
         let p = theme::pal(&ctx);
         let v = self.snapshot();
 
-        let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
+        let dropped: Vec<PathBuf> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .map(|f| f.path().to_path_buf())
+                .collect()
+        });
         let (fw, other): (Vec<PathBuf>, Vec<PathBuf>) = dropped.into_iter().partition(|p| {
-            p.extension().is_some_and(|e| e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("elf"))
+            p.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("elf"))
         });
         if let Some(path) = fw.into_iter().next() {
             self.flash(path);
@@ -186,10 +210,15 @@ impl eframe::App for PicoApp {
         }
         self.drive_attach(&v);
         let live = matches!(v.phase, UsbPhase::Attached(_));
-        self.serial.poll(live, v.desc.as_ref().map(|d| (d.vid(), d.pid())));
+        self.serial
+            .poll(live, v.desc.as_ref().map(|d| (d.vid(), d.pid())));
         if self.last_scan.elapsed() > Duration::from_millis(900) {
             self.last_scan = Instant::now();
-            self.os_devices = if live { hostinfo::os_devices() } else { Vec::new() };
+            self.os_devices = if live {
+                hostinfo::os_devices()
+            } else {
+                Vec::new()
+            };
         }
 
         self.toolbar(ui, &p, &v);
@@ -197,7 +226,12 @@ impl eframe::App for PicoApp {
         egui::Panel::right("inspector")
             .exact_size(400.0)
             .resizable(false)
-            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin::same(14)).stroke(Stroke::new(1.0, p.separator)))
+            .frame(
+                Frame::new()
+                    .fill(p.sidebar)
+                    .inner_margin(Margin::same(14))
+                    .stroke(Stroke::new(1.0, p.separator)),
+            )
             .show(ui, |ui| self.inspector(ui, &p, &v));
         egui::CentralPanel::default()
             .frame(Frame::new().fill(p.window).inner_margin(Margin::same(18)))
@@ -225,21 +259,29 @@ impl eframe::App for PicoApp {
 
 impl PicoApp {
     fn screenshot_hook(&mut self, ctx: &egui::Context) {
-        let Some((path, secs, requested)) = &mut self.screenshot else { return };
+        let Some((path, secs, requested)) = &mut self.screenshot else {
+            return;
+        };
         if !*requested && self.started.elapsed().as_secs_f32() > *secs {
             // PICODUCKY_SCREENSHOT_EVERY=N keeps refreshing the file every N s.
-            match std::env::var("PICODUCKY_SCREENSHOT_EVERY").ok().and_then(|v| v.parse::<f32>().ok()) {
+            match std::env::var("PICODUCKY_SCREENSHOT_EVERY")
+                .ok()
+                .and_then(|v| v.parse::<f32>().ok())
+            {
                 Some(every) => *secs += every,
                 None => *requested = true,
             }
             let path = path.clone();
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
-                let mut out = format!("P6\n{} {}\n255\n", img.size[0], img.size[1]).into_bytes();
-                for px in &img.pixels {
-                    out.extend_from_slice(&[px.r(), px.g(), px.b()]);
-                }
-                let _ = std::fs::write(&path, out);
-            })));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(
+                egui::ScreenshotCallback::new(move |img| {
+                    let mut out =
+                        format!("P6\n{} {}\n255\n", img.size[0], img.size[1]).into_bytes();
+                    for px in &img.pixels {
+                        out.extend_from_slice(&[px.r(), px.g(), px.b()]);
+                    }
+                    let _ = std::fs::write(&path, out);
+                }),
+            ));
         }
     }
 
@@ -360,19 +402,32 @@ impl PicoApp {
             ui.set_height(board_h);
             ui.horizontal(|ui| {
                 ui.add_space(6.0);
-                ui.label(RichText::new("PicoDucky V2.2").font(semibold(14.0)).color(p.text));
+                ui.label(
+                    RichText::new("PicoDucky V2.2")
+                        .font(semibold(14.0))
+                        .color(p.text),
+                );
                 ui.label(RichText::new("top view").size(12.0).color(p.text3));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new("Click or hold the button (or Space) · right-click latches it")
-                            .size(11.5)
-                            .color(p.text3),
+                        RichText::new(
+                            "Click or hold the button (or Space) · right-click latches it",
+                        )
+                        .size(11.5)
+                        .color(p.text3),
                     );
                 });
             });
             let running = matches!(v.state, RunState::Running);
-            let input = self.board.ui(ui, p, v.leds, v.button, v.boot, running || v.state == RunState::Starting);
+            let input = self.board.ui(
+                ui,
+                p,
+                v.leds,
+                v.button,
+                v.boot,
+                running || v.state == RunState::Starting,
+            );
             if let Some(b) = input.user {
                 self.emu.send(Cmd::Button(b));
             }
@@ -381,9 +436,18 @@ impl PicoApp {
             }
             let r = ui.min_rect();
             match &v.state {
-                RunState::Bootloader => overlay(ui, r, p, "BOOTSEL mode", "The RP2350 is waiting for firmware. Drop a .uf2 file or use Flash .uf2…", p.accent),
+                RunState::Bootloader => overlay(
+                    ui,
+                    r,
+                    p,
+                    "BOOTSEL mode",
+                    "The RP2350 is waiting for firmware. Drop a .uf2 file or use Flash .uf2…",
+                    p.accent,
+                ),
                 RunState::Halted(why) => overlay(ui, r, p, "CPU halted", why, p.red),
-                RunState::Paused => overlay(ui, r, p, "Paused", "Press Resume to continue", p.orange),
+                RunState::Paused => {
+                    overlay(ui, r, p, "Paused", "Press Resume to continue", p.orange)
+                }
                 _ => {}
             }
         });
@@ -633,7 +697,13 @@ impl PicoApp {
         let live = matches!(v.phase, UsbPhase::Attached(_));
         ui.horizontal(|ui| {
             let (col, text) = if self.serial.connected() {
-                (p.green, format!("Connected to {}", self.serial.port.clone().unwrap_or_default()))
+                (
+                    p.green,
+                    format!(
+                        "Connected to {}",
+                        self.serial.port.clone().unwrap_or_default()
+                    ),
+                )
             } else if live {
                 (p.orange, "Looking for the board's serial port…".into())
             } else {
@@ -660,7 +730,11 @@ impl PicoApp {
         let input_h = 64.0;
         let h = (ui.available_height() - input_h).max(120.0);
         Frame::new()
-            .fill(if p.dark { Color32::from_rgb(0x17, 0x17, 0x19) } else { Color32::WHITE })
+            .fill(if p.dark {
+                Color32::from_rgb(0x17, 0x17, 0x19)
+            } else {
+                Color32::WHITE
+            })
             .stroke(Stroke::new(1.0, p.card_border))
             .corner_radius(10)
             .inner_margin(Margin::same(10))
@@ -672,8 +746,12 @@ impl PicoApp {
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
                         ui.add(
-                            egui::Label::new(RichText::new(&self.serial.text).font(FontId::monospace(12.0)).color(p.text))
-                                .wrap(),
+                            egui::Label::new(
+                                RichText::new(&self.serial.text)
+                                    .font(FontId::monospace(12.0))
+                                    .color(p.text),
+                            )
+                            .wrap(),
                         );
                     });
             });
@@ -699,10 +777,18 @@ impl PicoApp {
                 resp.request_focus();
             }
             ui.horizontal(|ui| {
-                if ui.small_button("Ctrl-C").on_hover_text("Interrupt (KeyboardInterrupt / enter REPL)").clicked() {
+                if ui
+                    .small_button("Ctrl-C")
+                    .on_hover_text("Interrupt (KeyboardInterrupt / enter REPL)")
+                    .clicked()
+                {
                     self.serial.send(&[3]);
                 }
-                if ui.small_button("Ctrl-D").on_hover_text("Soft reload").clicked() {
+                if ui
+                    .small_button("Ctrl-D")
+                    .on_hover_text("Soft reload")
+                    .clicked()
+                {
                     self.serial.send(&[4]);
                 }
                 if ui.small_button("Enter").clicked() {
@@ -806,61 +892,89 @@ impl PicoApp {
 }
 
 fn pins_tab(ui: &mut Ui, p: &Pal, v: &View) {
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        card(p).inner_margin(Margin::symmetric(12, 8)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            for (pin, d) in v.pins.iter().enumerate() {
-                let label = pin_label(pin as u32);
-                ui.horizontal(|ui| {
-                    ui.add_sized([44.0, 22.0], egui::Label::new(RichText::new(format!("GP{pin}")).monospace().color(p.text)));
-                    ui.add_sized(
-                        [92.0, 22.0],
-                        egui::Label::new(RichText::new(label).size(12.0).color(if label.is_empty() { p.text3 } else { p.text2 })),
-                    );
-                    match d {
-                        PinDrive::Floating => {
-                            chip(ui, "input / off", p.text3, p.control);
-                        }
-                        PinDrive::Digital(h) => {
-                            if *h {
-                                chip(ui, "HIGH", Color32::WHITE, p.accent);
-                            } else {
-                                chip(ui, "LOW", p.text, p.control_hover);
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            card(p)
+                .inner_margin(Margin::symmetric(12, 8))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    for (pin, d) in v.pins.iter().enumerate() {
+                        let label = pin_label(pin as u32);
+                        ui.horizontal(|ui| {
+                            ui.add_sized(
+                                [44.0, 22.0],
+                                egui::Label::new(
+                                    RichText::new(format!("GP{pin}")).monospace().color(p.text),
+                                ),
+                            );
+                            ui.add_sized(
+                                [92.0, 22.0],
+                                egui::Label::new(
+                                    RichText::new(label).size(12.0).color(if label.is_empty() {
+                                        p.text3
+                                    } else {
+                                        p.text2
+                                    }),
+                                ),
+                            );
+                            match d {
+                                PinDrive::Floating => {
+                                    chip(ui, "input / off", p.text3, p.control);
+                                }
+                                PinDrive::Digital(h) => {
+                                    if *h {
+                                        chip(ui, "HIGH", Color32::WHITE, p.accent);
+                                    } else {
+                                        chip(ui, "LOW", p.text, p.control_hover);
+                                    }
+                                }
+                                PinDrive::Pwm(f) => {
+                                    chip(
+                                        ui,
+                                        &format!("PWM {:.0}%", f * 100.0),
+                                        Color32::WHITE,
+                                        p.orange,
+                                    );
+                                }
                             }
-                        }
-                        PinDrive::Pwm(f) => {
-                            chip(ui, &format!("PWM {:.0}%", f * 100.0), Color32::WHITE, p.orange);
+                        });
+                        if pin < v.pins.len() - 1 {
+                            ui.add(egui::Separator::default().spacing(2.0));
                         }
                     }
+                    if v.pins.is_empty() {
+                        ui.label(RichText::new("No firmware running").color(p.text3));
+                    }
                 });
-                if pin < v.pins.len() - 1 {
-                    ui.add(egui::Separator::default().spacing(2.0));
-                }
-            }
-            if v.pins.is_empty() {
-                ui.label(RichText::new("No firmware running").color(p.text3));
-            }
         });
-    });
 }
 
 fn log_tab(ui: &mut Ui, p: &Pal, v: &View) {
-    egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
-        let start = v.log.first().map(|l| l.0);
-        for (at, kind, text) in &v.log {
-            let col = match kind {
-                LogKind::Info => p.text,
-                LogKind::Usb => p.accent,
-                LogKind::Warn => p.orange,
-                LogKind::Error => p.red,
-            };
-            let t = start.map_or(0.0, |s| at.duration_since(s).as_secs_f32());
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("{t:7.2}s")).monospace().size(11.0).color(p.text3));
-                ui.label(RichText::new(text).size(12.0).color(col));
-            });
-        }
-    });
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .stick_to_bottom(true)
+        .show(ui, |ui| {
+            let start = v.log.first().map(|l| l.0);
+            for (at, kind, text) in &v.log {
+                let col = match kind {
+                    LogKind::Info => p.text,
+                    LogKind::Usb => p.accent,
+                    LogKind::Warn => p.orange,
+                    LogKind::Error => p.red,
+                };
+                let t = start.map_or(0.0, |s| at.duration_since(s).as_secs_f32());
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(format!("{t:7.2}s"))
+                            .monospace()
+                            .size(11.0)
+                            .color(p.text3),
+                    );
+                    ui.label(RichText::new(text).size(12.0).color(col));
+                });
+            }
+        });
 }
 
 fn overlay(ui: &mut Ui, r: egui::Rect, p: &Pal, title: &str, body: &str, col: Color32) {
@@ -868,9 +982,28 @@ fn overlay(ui: &mut Ui, r: egui::Rect, p: &Pal, title: &str, body: &str, col: Co
     let w = 380.0_f32.min(r.width() - 40.0);
     let rect = egui::Rect::from_center_size(c, vec2(w, 78.0));
     let painter = ui.painter();
-    painter.rect(rect, 12, p.card, Stroke::new(1.0, col), egui::StrokeKind::Inside);
-    painter.text(rect.center_top() + vec2(0.0, 22.0), egui::Align2::CENTER_CENTER, title, semibold(15.0), col);
-    let galley = ui.fonts_mut(|f| f.layout(body.to_string(), FontId::proportional(12.0), p.text2, w - 30.0));
+    painter.rect(
+        rect,
+        12,
+        p.card,
+        Stroke::new(1.0, col),
+        egui::StrokeKind::Inside,
+    );
+    painter.text(
+        rect.center_top() + vec2(0.0, 22.0),
+        egui::Align2::CENTER_CENTER,
+        title,
+        semibold(15.0),
+        col,
+    );
+    let galley = ui.fonts_mut(|f| {
+        f.layout(
+            body.to_string(),
+            FontId::proportional(12.0),
+            p.text2,
+            w - 30.0,
+        )
+    });
     let pos = rect.center_top() + vec2(-galley.size().x / 2.0, 38.0);
     ui.painter().galley(pos, galley, p.text2);
 }
@@ -890,10 +1023,10 @@ fn phase_badge(phase: &UsbPhase, att: &AttachStatus, p: &Pal) -> (Color32, Strin
 
 fn class_color(class: u8, p: &Pal) -> Color32 {
     match class {
-        3 => p.accent,                        // HID
-        2 | 0x0A => p.green,                  // serial
-        8 => p.orange,                        // storage
-        0x0E => p.red,                        // video
+        3 => p.accent,                            // HID
+        2 | 0x0A => p.green,                      // serial
+        8 => p.orange,                            // storage
+        0x0E => p.red,                            // video
         1 => Color32::from_rgb(0xAF, 0x52, 0xDE), // audio / MIDI
         _ => p.text3,
     }
@@ -913,16 +1046,28 @@ fn human_bytes(b: u64) -> String {
 pub fn app_icon(ui: &mut Ui, size: f32) {
     let (r, _) = ui.allocate_exact_size(vec2(size, size), egui::Sense::hover());
     let painter = ui.painter();
-    painter.rect_filled(r, egui::CornerRadius::same((size * 0.24) as u8), Color32::from_rgb(0x2F, 0x6B, 0x52));
+    painter.rect_filled(
+        r,
+        egui::CornerRadius::same((size * 0.24) as u8),
+        Color32::from_rgb(0x2F, 0x6B, 0x52),
+    );
     let c = r.center();
     let s = size / 30.0;
     let yellow = Color32::from_rgb(0xFF, 0xD2, 0x3F);
     painter.circle_filled(c + vec2(-2.0 * s, 4.0 * s), 8.5 * s, yellow);
     painter.circle_filled(c + vec2(3.5 * s, -4.5 * s), 5.5 * s, yellow);
     painter.add(egui::Shape::convex_polygon(
-        vec![c + vec2(8.0 * s, -5.5 * s), c + vec2(13.0 * s, -3.5 * s), c + vec2(8.0 * s, -2.0 * s)],
+        vec![
+            c + vec2(8.0 * s, -5.5 * s),
+            c + vec2(13.0 * s, -3.5 * s),
+            c + vec2(8.0 * s, -2.0 * s),
+        ],
         Color32::from_rgb(0xFF, 0x8A, 0x1F),
         Stroke::NONE,
     ));
-    painter.circle_filled(c + vec2(4.8 * s, -5.6 * s), 1.1 * s, Color32::from_rgb(0x1D, 0x1D, 0x1F));
+    painter.circle_filled(
+        c + vec2(4.8 * s, -5.6 * s),
+        1.1 * s,
+        Color32::from_rgb(0x1D, 0x1D, 0x1F),
+    );
 }

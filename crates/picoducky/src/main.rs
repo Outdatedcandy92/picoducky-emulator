@@ -72,8 +72,14 @@ fn main() -> eframe::Result {
         emu.send(Cmd::LoadFirmware(fw));
     }
     if let Some(name) = example {
-        match examples::list().into_iter().find(|e| e.id == name || e.id.ends_with(&name)) {
-            Some(ex) => emu.send(Cmd::CopyFilesToCircuitPy(ex.title.clone(), examples::files(&ex.id))),
+        match examples::list()
+            .into_iter()
+            .find(|e| e.id == name || e.id.ends_with(&name))
+        {
+            Some(ex) => emu.send(Cmd::CopyFilesToCircuitPy(
+                ex.title.clone(),
+                examples::files(&ex.id),
+            )),
             None => eprintln!("picoducky-emu: no example named {name}"),
         }
     }
@@ -131,12 +137,26 @@ fn icon() -> egui::IconData {
             rgba[i..i + 4].copy_from_slice(&c);
         }
     }
-    egui::IconData { rgba, width: n as u32, height: n as u32 }
+    egui::IconData {
+        rgba,
+        width: n as u32,
+        height: n as u32,
+    }
 }
 
 /// winit's X11 backend needs libxkbcommon-x11 at runtime.
 fn has_x11_keyboard_lib() -> bool {
-    ["/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib", "/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu"]
-        .iter()
-        .any(|d| std::path::Path::new(d).join("libxkbcommon-x11.so.0").exists())
+    [
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/lib64",
+        "/usr/lib",
+        "/lib/x86_64-linux-gnu",
+        "/usr/lib/aarch64-linux-gnu",
+    ]
+    .iter()
+    .any(|d| {
+        std::path::Path::new(d)
+            .join("libxkbcommon-x11.so.0")
+            .exists()
+    })
 }
