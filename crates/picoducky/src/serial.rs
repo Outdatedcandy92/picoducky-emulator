@@ -1,6 +1,5 @@
-//! Serial console that talks to the board through the *operating system's*
-//! serial port (`/dev/ttyACM0`, `COM5`...), exactly like any terminal program
-//! would. Nothing here is emulated.
+//! Serial console over the operating system's serial port (`/dev/ttyACM0`,
+//! `COM5`...), the port a terminal program would open.
 
 use std::io::{Read, Write};
 use std::sync::Arc;

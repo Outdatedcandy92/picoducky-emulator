@@ -383,7 +383,10 @@ impl PicoApp {
                         let r = ui
                             .add(egui::Label::new(RichText::new(label).size(11.5).color(p.accent)).sense(egui::Sense::click()))
                             .on_hover_text(
-                                "Real-time: when the emulator can't run 150 million instructions per second, each instruction is charged more clock cycles so timers, delays, LED animations and USB timing match the real board. Click to switch to cycle-accurate (1 instruction = 1 cycle; timing then runs slower than real life).",
+                                "Real-time: when the emulator can't run 150 million instructions per second, \
+                                 each instruction is charged more clock cycles so timers, delays, LED animations \
+                                 and USB timing match the real board. Click to switch to cycle-accurate \
+                                 (1 instruction = 1 cycle; timing then runs slower than real life).",
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if r.clicked() {

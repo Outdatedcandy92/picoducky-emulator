@@ -23,16 +23,13 @@ pub struct Picker {
 
 impl Default for Picker {
     fn default() -> Self {
-        let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from);
-        let mut p = Self {
+        Self {
             open: false,
             mode: PickMode::Firmware,
-            dir: home,
+            dir: std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from),
             entries: Vec::new(),
             path_text: String::new(),
-        };
-        p.refresh();
-        p
+        }
     }
 }
 
@@ -92,8 +89,9 @@ impl Picker {
                         }
                         let path = e.path();
                         let is_dir = path.is_dir();
-                        let ext = path.extension().map(|x| x.to_string_lossy().to_lowercase());
-                        let fw = matches!(ext.as_deref(), Some("uf2" | "elf"));
+                        let fw = path.extension().is_some_and(|e| {
+                            e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("elf")
+                        });
                         if is_dir
                             || (fw && self.mode == PickMode::Firmware)
                             || self.mode == PickMode::Project
