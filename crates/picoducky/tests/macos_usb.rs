@@ -66,10 +66,10 @@ impl TestBoard {
             {
                 panic!("{error}");
             }
-            if matches!(phase, UsbPhase::Attached(_)) {
-                if let Some(result) = found() {
-                    return result;
-                }
+            if matches!(phase, UsbPhase::Attached(_))
+                && let Some(result) = found()
+            {
+                return result;
             }
             assert!(
                 Instant::now() < deadline,

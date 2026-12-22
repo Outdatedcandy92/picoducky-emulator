@@ -181,7 +181,6 @@ fn visuals(p: &Pal) -> Visuals {
         wv.corner_radius = r;
         wv.expansion = 0.0;
     }
-    w.hovered.bg_stroke = Stroke::NONE;
     w.active.bg_stroke = Stroke::new(1.0, p.accent);
     v
 }

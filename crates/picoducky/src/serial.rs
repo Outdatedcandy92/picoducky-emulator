@@ -8,13 +8,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+#[derive(Default)]
 pub struct SerialConsole {
     pub port: Option<String>,
     conn: Option<Conn>,
     pub text: String,
     pub input: String,
     pub error: Option<String>,
-    pub auto: bool,
     history: Vec<String>,
     hist_pos: Option<usize>,
     last_probe: Option<Instant>,
@@ -36,24 +36,6 @@ enum EscState {
     Csi,
     Osc,
     OscEsc,
-}
-
-impl Default for SerialConsole {
-    fn default() -> Self {
-        Self {
-            port: None,
-            conn: None,
-            text: String::new(),
-            input: String::new(),
-            error: None,
-            auto: true,
-            history: Vec::new(),
-            hist_pos: None,
-            last_probe: None,
-            seen_since: None,
-            esc: EscState::Text,
-        }
-    }
 }
 
 impl SerialConsole {
@@ -85,7 +67,7 @@ impl SerialConsole {
             self.seen_since = None;
             return;
         }
-        if self.auto && self.conn.is_none() {
+        if self.conn.is_none() {
             let due = self.last_probe.is_none_or(|t| t.elapsed() > Duration::from_millis(700));
             if due {
                 self.last_probe = Some(Instant::now());

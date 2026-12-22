@@ -116,15 +116,15 @@ impl Picker {
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Up").on_hover_text("Parent folder").clicked() {
-                    if let Some(parent) = self.dir.parent().map(Path::to_path_buf) {
-                        self.set_dir(&parent);
-                    }
+                if ui.button("Up").on_hover_text("Parent folder").clicked()
+                    && let Some(parent) = self.dir.parent().map(Path::to_path_buf)
+                {
+                    self.set_dir(&parent);
                 }
-                if ui.button("Home").clicked() {
-                    if let Some(h) = std::env::var_os("HOME") {
-                        self.set_dir(Path::new(&h));
-                    }
+                if ui.button("Home").clicked()
+                    && let Some(h) = std::env::var_os("HOME")
+                {
+                    self.set_dir(Path::new(&h));
                 }
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.path_text).desired_width(f32::INFINITY));
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -185,10 +185,10 @@ impl Picker {
         }
         if let Some(c) = &chosen {
             self.open = false;
-            if c.is_file() {
-                if let Some(parent) = c.parent() {
-                    self.dir = parent.to_path_buf();
-                }
+            if c.is_file()
+                && let Some(parent) = c.parent()
+            {
+                self.dir = parent.to_path_buf();
             }
         }
         chosen

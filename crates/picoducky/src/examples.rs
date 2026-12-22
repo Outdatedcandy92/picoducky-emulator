@@ -24,7 +24,7 @@ pub fn list() -> Vec<Example> {
                 .map(|l| l.trim_start_matches('#').trim())
                 .collect::<Vec<_>>()
                 .join(" ");
-            let title = id.splitn(2, '_').nth(1).unwrap_or(&id).replace('_', " ");
+            let title = id.split_once('_').map_or(id.as_str(), |(_, t)| t).replace('_', " ");
             let title = title[..1].to_uppercase() + &title[1..];
             Some(Example { id, title, summary })
         })

@@ -3,7 +3,7 @@
 //! the USB-A tongue.
 
 use egui::epaint::{CubicBezierShape, Mesh, PathShape, PathStroke, Vertex, WHITE_UV};
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 
 use crate::theme::{Pal, semibold};
 
@@ -47,9 +47,9 @@ pub struct BoardInput {
 #[derive(Default)]
 pub struct BoardView {
     user_mouse: bool,
-    pub user_latched: bool,
+    user_latched: bool,
     boot_mouse: bool,
-    pub boot_latched: bool,
+    boot_latched: bool,
     space: bool,
     last_user: bool,
     last_boot: bool,
@@ -118,26 +118,28 @@ impl BoardView {
                 i.pointer.press_origin(),
             )
         });
-        if primary_pressed && resp.hovered() {
-            if let Some(pp) = press_pos {
-                if user_rect.contains(pp) {
-                    self.user_mouse = true;
-                } else if boot_rect.contains(pp) {
-                    self.boot_mouse = true;
-                }
+        if primary_pressed
+            && resp.hovered()
+            && let Some(pp) = press_pos
+        {
+            if user_rect.contains(pp) {
+                self.user_mouse = true;
+            } else if boot_rect.contains(pp) {
+                self.boot_mouse = true;
             }
         }
         if !primary_down {
             self.user_mouse = false;
             self.boot_mouse = false;
         }
-        if secondary_clicked && resp.hovered() {
-            if let Some(h) = hover {
-                if user_rect.contains(h) {
-                    self.user_latched = !self.user_latched;
-                } else if boot_rect.contains(h) {
-                    self.boot_latched = !self.boot_latched;
-                }
+        if secondary_clicked
+            && resp.hovered()
+            && let Some(h) = hover
+        {
+            if user_rect.contains(h) {
+                self.user_latched = !self.user_latched;
+            } else if boot_rect.contains(h) {
+                self.boot_latched = !self.boot_latched;
             }
         }
         // Space holds the user button (unless typing somewhere).
@@ -352,7 +354,6 @@ impl BoardView {
         if !running {
             painter.rect_filled(body.expand(2.0), egui::CornerRadius::same(10), Color32::from_black_alpha(if p.dark { 90 } else { 50 }));
         }
-        let _ = resp;
         input
     }
 
@@ -430,6 +431,3 @@ fn glow(painter: &Painter, center: Pos2, radius: f32, col: Color32, k: f32) {
     }
     painter.add(Shape::mesh(mesh));
 }
-
-#[allow(dead_code)]
-fn _unused(_: Response) {}

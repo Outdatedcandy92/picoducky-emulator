@@ -169,7 +169,6 @@ impl eframe::App for PicoApp {
         let p = theme::pal(&ctx);
         let v = self.snapshot();
 
-        // Files dropped on the window: flash them.
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
         let (fw, other): (Vec<PathBuf>, Vec<PathBuf>) = dropped.into_iter().partition(|p| {
             p.extension().is_some_and(|e| e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("elf"))
@@ -278,10 +277,10 @@ impl PicoApp {
                     {
                         self.emu.send(Cmd::Reset);
                     }
-                    if icon_button(ui, Icon::Download, "Flash .uf2…", true, p).clicked() {
-                        if let Some(path) = self.picker.request() {
-                            self.flash(path);
-                        }
+                    if icon_button(ui, Icon::Download, "Flash .uf2…", true, p).clicked()
+                        && let Some(path) = self.picker.request()
+                    {
+                        self.flash(path);
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let mut on = v.connect;
@@ -342,7 +341,7 @@ impl PicoApp {
                         let r = ui
                             .add(egui::Label::new(RichText::new(label).size(11.5).color(p.accent)).sense(egui::Sense::click()))
                             .on_hover_text(
-                                "Real-time: when the emulator can't run 150 million instructions per second, each                                  instruction is charged more clock cycles so timers, delays, LED animations and USB                                  timing match the real board. Click to switch to cycle-accurate (1 instruction =                                  1 cycle; timing then runs slower than real life).",
+                                "Real-time: when the emulator can't run 150 million instructions per second, each instruction is charged more clock cycles so timers, delays, LED animations and USB timing match the real board. Click to switch to cycle-accurate (1 instruction = 1 cycle; timing then runs slower than real life).",
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand);
                         if r.clicked() {
@@ -380,7 +379,6 @@ impl PicoApp {
             if let Some(b) = input.boot {
                 self.emu.send(Cmd::Boot(b));
             }
-            // State overlays.
             let r = ui.min_rect();
             match &v.state {
                 RunState::Bootloader => overlay(ui, r, p, "BOOTSEL mode", "The RP2350 is waiting for firmware. Drop a .uf2 file or use Flash .uf2…", p.accent),
@@ -416,10 +414,10 @@ impl PicoApp {
                 );
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
-                    if icon_button(ui, Icon::Download, "Flash…", false, p).clicked() {
-                        if let Some(path) = self.picker.request() {
-                            self.flash(path);
-                        }
+                    if icon_button(ui, Icon::Download, "Flash…", false, p).clicked()
+                        && let Some(path) = self.picker.request()
+                    {
+                        self.flash(path);
                     }
                     if v.firmware != DEFAULT_FIRMWARE_NAME
                         && icon_button(ui, Icon::Chip, "CircuitPython", false, p)
@@ -463,10 +461,9 @@ impl PicoApp {
                         if icon_button(ui, Icon::Download, "Copy files…", false, p)
                             .on_hover_text("Write a project folder (code.py, lib/…) or a file straight onto CIRCUITPY, then restart the board. You can also drop files on the window.")
                             .clicked()
+                            && let Some(path) = self.picker.request_project()
                         {
-                            if let Some(path) = self.picker.request_project() {
-                                self.emu.send(Cmd::CopyToCircuitPy(vec![path]));
-                            }
+                            self.emu.send(Cmd::CopyToCircuitPy(vec![path]));
                         }
                         ui.menu_button(RichText::new("Examples…").size(13.0), |ui| {
                             ui.set_min_width(330.0);
@@ -613,10 +610,10 @@ impl PicoApp {
                 card(p).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     caption(ui, "Traffic", p);
-                    kv(ui, "Transfers", format!("{}", v.stats.urbs), p);
+                    kv(ui, "Transfers", v.stats.urbs.to_string(), p);
                     kv(ui, "To PC", human_bytes(v.stats.bytes_in), p);
                     kv(ui, "From PC", human_bytes(v.stats.bytes_out), p);
-                    kv(ui, "Stalls", format!("{}", v.stats.stalls), p);
+                    kv(ui, "Stalls", v.stats.stalls.to_string(), p);
                 });
             }
             if let AttachStatus::Unsupported(why) = &att {
