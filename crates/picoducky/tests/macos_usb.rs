@@ -16,7 +16,9 @@ mod uvc;
 static REAL_USB: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn lock_real_usb() -> std::sync::MutexGuard<'static, ()> {
-    REAL_USB.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    REAL_USB
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 struct TestBoard {
@@ -66,10 +68,10 @@ impl TestBoard {
             {
                 panic!("{error}");
             }
-            if matches!(phase, UsbPhase::Attached(_)) {
-                if let Some(result) = found() {
-                    return result;
-                }
+            if matches!(phase, UsbPhase::Attached(_))
+                && let Some(result) = found()
+            {
+                return result;
             }
             assert!(
                 Instant::now() < deadline,
@@ -92,9 +94,11 @@ fn signed_client_enumerates_and_reconnects() {
         .unwrap()
         .into_iter()
         .map(|p| {
-            assert!(!matches!(&p.port_type, serialport::SerialPortType::UsbPort(info)
+            assert!(
+                !matches!(&p.port_type, serialport::SerialPortType::UsbPort(info)
                 if info.vid == 0x2e8a && info.pid == 0x000b),
-                "Disconnect other Pico 2 boards before this test");
+                "Disconnect other Pico 2 boards before this test"
+            );
             p.port_name
         })
         .collect();

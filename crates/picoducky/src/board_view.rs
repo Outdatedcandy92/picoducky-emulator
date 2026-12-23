@@ -3,7 +3,7 @@
 //! the USB-A tongue.
 
 use egui::epaint::{CubicBezierShape, Mesh, PathShape, PathStroke, Vertex, WHITE_UV};
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 
 use crate::theme::{Pal, semibold};
 
@@ -21,12 +21,36 @@ const USER_BTN: (f32, f32) = (BODY_X + 26.8, 13.1);
 const GLOW_R: f32 = 6.2;
 
 const PASSIVES: [(f32, f32, f32); 30] = [
-    (2.8, 1.65, 0.0), (6.9, 7.0, 0.0), (6.9, 8.35, 0.0), (2.6, 10.0, 0.0), (5.2, 12.1, 90.0),
-    (20.9, 1.45, 0.0), (24.4, 4.6, 0.0), (24.4, 10.35, 0.0), (21.2, 14.05, 0.0), (14.4, 1.4, 45.0),
-    (16.7, 1.25, 45.0), (11.8, 4.1, 45.0), (12.8, 2.0, 45.0), (13.35, 2.65, 45.0), (17.3, 1.9, 45.0),
-    (18.05, 2.65, 45.0), (18.8, 3.4, 45.0), (19.5, 4.1, 45.0), (20.15, 4.8, 45.0), (20.75, 5.55, 45.0),
-    (21.4, 6.25, 45.0), (10.5, 9.3, 45.0), (12.2, 10.9, 45.0), (13.8, 12.5, 45.0), (17.0, 13.2, 45.0),
-    (18.1, 12.2, 45.0), (18.8, 11.5, 45.0), (19.6, 10.8, 45.0), (21.2, 9.3, 45.0), (22.5, 12.4, -45.0),
+    (2.8, 1.65, 0.0),
+    (6.9, 7.0, 0.0),
+    (6.9, 8.35, 0.0),
+    (2.6, 10.0, 0.0),
+    (5.2, 12.1, 90.0),
+    (20.9, 1.45, 0.0),
+    (24.4, 4.6, 0.0),
+    (24.4, 10.35, 0.0),
+    (21.2, 14.05, 0.0),
+    (14.4, 1.4, 45.0),
+    (16.7, 1.25, 45.0),
+    (11.8, 4.1, 45.0),
+    (12.8, 2.0, 45.0),
+    (13.35, 2.65, 45.0),
+    (17.3, 1.9, 45.0),
+    (18.05, 2.65, 45.0),
+    (18.8, 3.4, 45.0),
+    (19.5, 4.1, 45.0),
+    (20.15, 4.8, 45.0),
+    (20.75, 5.55, 45.0),
+    (21.4, 6.25, 45.0),
+    (10.5, 9.3, 45.0),
+    (12.2, 10.9, 45.0),
+    (13.8, 12.5, 45.0),
+    (17.0, 13.2, 45.0),
+    (18.1, 12.2, 45.0),
+    (18.8, 11.5, 45.0),
+    (19.6, 10.8, 45.0),
+    (21.2, 9.3, 45.0),
+    (22.5, 12.4, -45.0),
 ];
 
 const MASK: Color32 = Color32::from_rgb(0x2F, 0x6B, 0x52);
@@ -47,9 +71,9 @@ pub struct BoardInput {
 #[derive(Default)]
 pub struct BoardView {
     user_mouse: bool,
-    pub user_latched: bool,
+    user_latched: bool,
     boot_mouse: bool,
-    pub boot_latched: bool,
+    boot_latched: bool,
     space: bool,
     last_user: bool,
     last_boot: bool,
@@ -70,10 +94,15 @@ impl Xf {
     }
     fn rot_rect(&self, cx: f32, cy: f32, w: f32, h: f32, deg: f32) -> Vec<Pos2> {
         let (s, c) = deg.to_radians().sin_cos();
-        [(-w / 2.0, -h / 2.0), (w / 2.0, -h / 2.0), (w / 2.0, h / 2.0), (-w / 2.0, h / 2.0)]
-            .iter()
-            .map(|(dx, dy)| self.p(cx + dx * c - dy * s, cy + dx * s + dy * c))
-            .collect()
+        [
+            (-w / 2.0, -h / 2.0),
+            (w / 2.0, -h / 2.0),
+            (w / 2.0, h / 2.0),
+            (-w / 2.0, h / 2.0),
+        ]
+        .iter()
+        .map(|(dx, dy)| self.p(cx + dx * c - dy * s, cy + dx * s + dy * c))
+        .collect()
     }
 }
 
@@ -90,11 +119,22 @@ impl BoardView {
     /// Draw the board into the remaining space of `ui`. `leds` are
     /// `[LED1, LED0]` brightness per channel (0..=1); `user`/`boot` the button
     /// states the firmware currently sees.
-    pub fn ui(&mut self, ui: &mut Ui, p: &Pal, leds: [[f32; 3]; 2], user: bool, boot: bool, running: bool) -> BoardInput {
+    pub fn ui(
+        &mut self,
+        ui: &mut Ui,
+        p: &Pal,
+        leds: [[f32; 3]; 2],
+        user: bool,
+        boot: bool,
+        running: bool,
+    ) -> BoardInput {
         let avail = ui.available_size();
-        let (rect, resp) = ui.allocate_exact_size(vec2(avail.x, avail.y.max(220.0)), Sense::click_and_drag());
+        let (rect, resp) =
+            ui.allocate_exact_size(vec2(avail.x, avail.y.max(220.0)), Sense::click_and_drag());
         let (left, right, top, bottom) = (24.0, 190.0, 54.0, 58.0);
-        let s = ((rect.width() - left - right) / BOARD_W).min((rect.height() - top - bottom) / BOARD_H).max(6.0);
+        let s = ((rect.width() - left - right) / BOARD_W)
+            .min((rect.height() - top - bottom) / BOARD_H)
+            .max(6.0);
         let xf = Xf {
             ox: rect.left() + left + ((rect.width() - left - right) - BOARD_W * s).max(0.0) / 2.0,
             oy: rect.top() + top + ((rect.height() - top - bottom) - BOARD_H * s).max(0.0) / 2.0,
@@ -104,8 +144,10 @@ impl BoardView {
         let mut input = BoardInput::default();
 
         // ---------------------------------------------------------- input
-        let user_rect = Rect::from_center_size(xf.p(USER_BTN.0, USER_BTN.1), vec2(xf.len(5.4), xf.len(3.8)));
-        let boot_rect = Rect::from_center_size(xf.p(BOOT_BTN.0, BOOT_BTN.1), vec2(xf.len(5.4), xf.len(3.8)));
+        let user_rect =
+            Rect::from_center_size(xf.p(USER_BTN.0, USER_BTN.1), vec2(xf.len(5.4), xf.len(3.8)));
+        let boot_rect =
+            Rect::from_center_size(xf.p(BOOT_BTN.0, BOOT_BTN.1), vec2(xf.len(5.4), xf.len(3.8)));
         let hover = resp.hover_pos();
         if hover.is_some_and(|h| user_rect.contains(h) || boot_rect.contains(h)) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -118,26 +160,28 @@ impl BoardView {
                 i.pointer.press_origin(),
             )
         });
-        if primary_pressed && resp.hovered() {
-            if let Some(pp) = press_pos {
-                if user_rect.contains(pp) {
-                    self.user_mouse = true;
-                } else if boot_rect.contains(pp) {
-                    self.boot_mouse = true;
-                }
+        if primary_pressed
+            && resp.hovered()
+            && let Some(pp) = press_pos
+        {
+            if user_rect.contains(pp) {
+                self.user_mouse = true;
+            } else if boot_rect.contains(pp) {
+                self.boot_mouse = true;
             }
         }
         if !primary_down {
             self.user_mouse = false;
             self.boot_mouse = false;
         }
-        if secondary_clicked && resp.hovered() {
-            if let Some(h) = hover {
-                if user_rect.contains(h) {
-                    self.user_latched = !self.user_latched;
-                } else if boot_rect.contains(h) {
-                    self.boot_latched = !self.boot_latched;
-                }
+        if secondary_clicked
+            && resp.hovered()
+            && let Some(h) = hover
+        {
+            if user_rect.contains(h) {
+                self.user_latched = !self.user_latched;
+            } else if boot_rect.contains(h) {
+                self.boot_latched = !self.boot_latched;
             }
         }
         // Space holds the user button (unless typing somewhere).
@@ -168,11 +212,34 @@ impl BoardView {
         // USB-A tongue + body
         let tongue = Rect::from_min_max(xf.p(0.0, TONGUE_Y0), xf.p(BODY_X + 1.0, TONGUE_Y1));
         painter.rect_filled(tongue, egui::CornerRadius::same(2), MASK);
-        painter.rect(body, egui::CornerRadius::same(xf.len(1.2) as u8), MASK, Stroke::new(1.5, MASK_EDGE), egui::StrokeKind::Inside);
-        painter.rect_stroke(tongue, egui::CornerRadius::same(2), Stroke::new(1.5, MASK_EDGE), egui::StrokeKind::Inside);
-        painter.rect_filled(Rect::from_min_max(xf.p(BODY_X - 0.2, TONGUE_Y0 + 0.1), xf.p(BODY_X + 1.2, TONGUE_Y1 - 0.1)), 0, MASK);
+        painter.rect(
+            body,
+            egui::CornerRadius::same(xf.len(1.2) as u8),
+            MASK,
+            Stroke::new(1.5, MASK_EDGE),
+            egui::StrokeKind::Inside,
+        );
+        painter.rect_stroke(
+            tongue,
+            egui::CornerRadius::same(2),
+            Stroke::new(1.5, MASK_EDGE),
+            egui::StrokeKind::Inside,
+        );
+        painter.rect_filled(
+            Rect::from_min_max(
+                xf.p(BODY_X - 0.2, TONGUE_Y0 + 0.1),
+                xf.p(BODY_X + 1.2, TONGUE_Y1 - 0.1),
+            ),
+            0,
+            MASK,
+        );
         // gold fingers: GND, D+, D-, VBUS
-        for ((y0, y1), x0) in [((3.25, 4.75), 1.05), ((6.0, 6.95), 2.05), ((8.05, 9.0), 2.05), ((10.25, 11.75), 1.05)] {
+        for ((y0, y1), x0) in [
+            ((3.25, 4.75), 1.05),
+            ((6.0, 6.95), 2.05),
+            ((8.05, 9.0), 2.05),
+            ((10.25, 11.75), 1.05),
+        ] {
             painter.rect(
                 Rect::from_min_max(xf.p(x0, y0), xf.p(BODY_X - 0.4, y1)),
                 egui::CornerRadius::same(1),
@@ -195,46 +262,159 @@ impl BoardView {
         let (fx, fy) = (BODY_X + 2.8, 3.4);
         for i in 0..4 {
             for side in [-1.0, 1.0] {
-                poly(&painter, xf.rot_rect(fx + side * 1.75, fy - 0.75 + i as f32 * 0.5, 0.45, 0.28, 0.0), PAD, Stroke::NONE);
+                poly(
+                    &painter,
+                    xf.rot_rect(
+                        fx + side * 1.75,
+                        fy - 0.75 + i as f32 * 0.5,
+                        0.45,
+                        0.28,
+                        0.0,
+                    ),
+                    PAD,
+                    Stroke::NONE,
+                );
             }
         }
-        poly(&painter, xf.rot_rect(fx, fy, 3.1, 2.05, 0.0), CHIP_C, Stroke::new(1.0, Color32::from_gray(50)));
-        painter.circle_filled(xf.p(fx - 1.2, fy - 0.65), xf.len(0.13), Color32::from_gray(85));
+        poly(
+            &painter,
+            xf.rot_rect(fx, fy, 3.1, 2.05, 0.0),
+            CHIP_C,
+            Stroke::new(1.0, Color32::from_gray(50)),
+        );
+        painter.circle_filled(
+            xf.p(fx - 1.2, fy - 0.65),
+            xf.len(0.13),
+            Color32::from_gray(85),
+        );
         // ESD (SOT-23-6) and LDO (SOT-23-5)
-        for ((cx, cy), (l, r)) in [((BODY_X + 2.75, 7.45), (3, 3)), ((BODY_X + 2.6, 12.2), (3, 2))] {
+        for ((cx, cy), (l, r)) in [
+            ((BODY_X + 2.75, 7.45), (3, 3)),
+            ((BODY_X + 2.6, 12.2), (3, 2)),
+        ] {
             for (side, n) in [(-1.0, l), (1.0, r)] {
                 for i in 0..n {
-                    let yy = if n == 1 { cy } else { cy - 0.95 + i as f32 * (1.9 / (n - 1) as f32) };
-                    poly(&painter, xf.rot_rect(cx + side * 1.15, yy, 0.6, 0.42, 0.0), PAD, Stroke::NONE);
+                    let yy = if n == 1 {
+                        cy
+                    } else {
+                        cy - 0.95 + i as f32 * (1.9 / (n - 1) as f32)
+                    };
+                    poly(
+                        &painter,
+                        xf.rot_rect(cx + side * 1.15, yy, 0.6, 0.42, 0.0),
+                        PAD,
+                        Stroke::NONE,
+                    );
                 }
             }
-            poly(&painter, xf.rot_rect(cx, cy, 1.6, 2.9, 0.0), CHIP_C, Stroke::new(1.0, Color32::from_gray(50)));
+            poly(
+                &painter,
+                xf.rot_rect(cx, cy, 1.6, 2.9, 0.0),
+                CHIP_C,
+                Stroke::new(1.0, Color32::from_gray(50)),
+            );
         }
         // inductor
-        poly(&painter, xf.rot_rect(BODY_X + 10.6, 1.95, 2.1, 1.5, -45.0), Color32::from_gray(42), Stroke::NONE);
-        poly(&painter, xf.rot_rect(BODY_X + 10.6, 1.95, 2.1, 0.7, -45.0), Color32::from_gray(180), Stroke::NONE);
-        poly(&painter, xf.rot_rect(BODY_X + 10.6, 1.95, 1.2, 1.5, -45.0), Color32::from_gray(42), Stroke::NONE);
+        poly(
+            &painter,
+            xf.rot_rect(BODY_X + 10.6, 1.95, 2.1, 1.5, -45.0),
+            Color32::from_gray(42),
+            Stroke::NONE,
+        );
+        poly(
+            &painter,
+            xf.rot_rect(BODY_X + 10.6, 1.95, 2.1, 0.7, -45.0),
+            Color32::from_gray(180),
+            Stroke::NONE,
+        );
+        poly(
+            &painter,
+            xf.rot_rect(BODY_X + 10.6, 1.95, 1.2, 1.5, -45.0),
+            Color32::from_gray(42),
+            Stroke::NONE,
+        );
         // passives
         for (i, (x, y, a)) in PASSIVES.iter().enumerate() {
-            let body_c = if i % 3 == 0 { Color32::from_gray(26) } else { Color32::from_rgb(0x8A, 0x63, 0x48) };
-            poly(&painter, xf.rot_rect(BODY_X + x, *y, 1.05, 0.55, *a), PAD, Stroke::NONE);
-            poly(&painter, xf.rot_rect(BODY_X + x, *y, 0.55, 0.55, *a), body_c, Stroke::NONE);
+            let body_c = if i % 3 == 0 {
+                Color32::from_gray(26)
+            } else {
+                Color32::from_rgb(0x8A, 0x63, 0x48)
+            };
+            poly(
+                &painter,
+                xf.rot_rect(BODY_X + x, *y, 1.05, 0.55, *a),
+                PAD,
+                Stroke::NONE,
+            );
+            poly(
+                &painter,
+                xf.rot_rect(BODY_X + x, *y, 0.55, 0.55, *a),
+                body_c,
+                Stroke::NONE,
+            );
         }
         // RP2350A QFN-60, rotated 45 degrees
-        poly(&painter, xf.rot_rect(CHIP.0, CHIP.1, 7.25, 7.25, 45.0), Color32::from_gray(160), Stroke::NONE);
-        poly(&painter, xf.rot_rect(CHIP.0, CHIP.1, 6.9, 6.9, 45.0), CHIP_C, Stroke::new(1.0, Color32::from_gray(48)));
+        poly(
+            &painter,
+            xf.rot_rect(CHIP.0, CHIP.1, 7.25, 7.25, 45.0),
+            Color32::from_gray(160),
+            Stroke::NONE,
+        );
+        poly(
+            &painter,
+            xf.rot_rect(CHIP.0, CHIP.1, 6.9, 6.9, 45.0),
+            CHIP_C,
+            Stroke::new(1.0, Color32::from_gray(48)),
+        );
         let c = xf.p(CHIP.0, CHIP.1);
-        painter.text(c - vec2(0.0, xf.len(0.55)), Align2::CENTER_CENTER, "RP2350A", semibold(xf.len(0.78)), Color32::from_gray(130));
-        painter.text(c + vec2(0.0, xf.len(0.6)), Align2::CENTER_CENTER, "PicoDucky", FontId::proportional(xf.len(0.62)), Color32::from_gray(105));
-        painter.circle_filled(xf.p(CHIP.0 - 2.2, CHIP.1), xf.len(0.22), Color32::from_gray(60));
+        painter.text(
+            c - vec2(0.0, xf.len(0.55)),
+            Align2::CENTER_CENTER,
+            "RP2350A",
+            semibold(xf.len(0.78)),
+            Color32::from_gray(130),
+        );
+        painter.text(
+            c + vec2(0.0, xf.len(0.6)),
+            Align2::CENTER_CENTER,
+            "PicoDucky",
+            FontId::proportional(xf.len(0.62)),
+            Color32::from_gray(105),
+        );
+        painter.circle_filled(
+            xf.p(CHIP.0 - 2.2, CHIP.1),
+            xf.len(0.22),
+            Color32::from_gray(60),
+        );
         // crystal
-        poly(&painter, xf.rot_rect(BODY_X + 24.3, 7.5, 2.7, 3.4, 0.0), GOLD, Stroke::NONE);
-        poly(&painter, xf.rot_rect(BODY_X + 24.3, 7.5, 2.3, 3.0, 0.0), Color32::from_rgb(0xCD, 0xCF, 0xCA), Stroke::new(1.0, Color32::from_rgb(0xA7, 0xA9, 0xA4)));
+        poly(
+            &painter,
+            xf.rot_rect(BODY_X + 24.3, 7.5, 2.7, 3.4, 0.0),
+            GOLD,
+            Stroke::NONE,
+        );
+        poly(
+            &painter,
+            xf.rot_rect(BODY_X + 24.3, 7.5, 2.3, 3.0, 0.0),
+            Color32::from_rgb(0xCD, 0xCF, 0xCA),
+            Stroke::new(1.0, Color32::from_rgb(0xA7, 0xA9, 0xA4)),
+        );
         // keychain hole
-        painter.circle(xf.p(HOLE.0, HOLE.1), xf.len(1.28), GOLD, Stroke::new(1.0, GOLD_DARK));
+        painter.circle(
+            xf.p(HOLE.0, HOLE.1),
+            xf.len(1.28),
+            GOLD,
+            Stroke::new(1.0, GOLD_DARK),
+        );
         painter.circle_filled(xf.p(HOLE.0, HOLE.1), xf.len(0.98), p.board_bg);
         // "B" silkscreen
-        painter.text(xf.p(BODY_X + 23.2, 2.1), Align2::CENTER_CENTER, "B", semibold(xf.len(1.5)), SILK);
+        painter.text(
+            xf.p(BODY_X + 23.2, 2.1),
+            Align2::CENTER_CENTER,
+            "B",
+            semibold(xf.len(1.5)),
+            SILK,
+        );
 
         // buttons
         for ((cx, cy), pressed, latched) in [
@@ -242,29 +422,49 @@ impl BoardView {
             (USER_BTN, user, self.user_latched),
         ] {
             for side in [-1.0, 1.0] {
-                poly(&painter, xf.rot_rect(cx + side * 2.25, cy, 0.8, 1.1, 0.0), PAD, Stroke::NONE);
+                poly(
+                    &painter,
+                    xf.rot_rect(cx + side * 2.25, cy, 0.8, 1.1, 0.0),
+                    PAD,
+                    Stroke::NONE,
+                );
             }
             let r = Rect::from_center_size(xf.p(cx, cy), vec2(xf.len(4.0), xf.len(3.0)));
             painter.rect(
                 r,
                 egui::CornerRadius::same(xf.len(0.35) as u8),
-                if pressed { Color32::from_gray(185) } else { Color32::from_gray(214) },
+                if pressed {
+                    Color32::from_gray(185)
+                } else {
+                    Color32::from_gray(214)
+                },
                 Stroke::new(1.0, Color32::from_gray(150)),
                 egui::StrokeKind::Inside,
             );
             let act_r = xf.len(if pressed { 0.85 } else { 0.95 });
-            painter.circle_filled(xf.p(cx, cy) + vec2(0.0, 1.0), act_r, Color32::from_black_alpha(60));
+            painter.circle_filled(
+                xf.p(cx, cy) + vec2(0.0, 1.0),
+                act_r,
+                Color32::from_black_alpha(60),
+            );
             painter.circle(
                 xf.p(cx, cy),
                 act_r,
-                if pressed { Color32::from_gray(60) } else { Color32::from_gray(20) },
+                if pressed {
+                    Color32::from_gray(60)
+                } else {
+                    Color32::from_gray(20)
+                },
                 Stroke::new(1.0, Color32::BLACK),
             );
             if pressed {
                 painter.circle_stroke(
                     xf.p(cx, cy),
                     xf.len(1.3),
-                    Stroke::new(xf.len(0.18).max(2.0), if latched { p.orange } else { p.accent }),
+                    Stroke::new(
+                        xf.len(0.18).max(2.0),
+                        if latched { p.orange } else { p.accent },
+                    ),
                 );
             }
         }
@@ -274,15 +474,33 @@ impl BoardView {
             let (cx, cy) = pos;
             for dx in [-0.62, 0.62] {
                 for dy in [-0.5, 0.5] {
-                    poly(&painter, xf.rot_rect(cx + dx, cy + dy, 0.5, 0.42, 0.0), GOLD, Stroke::NONE);
+                    poly(
+                        &painter,
+                        xf.rot_rect(cx + dx, cy + dy, 0.5, 0.42, 0.0),
+                        GOLD,
+                        Stroke::NONE,
+                    );
                 }
             }
-            poly(&painter, xf.rot_rect(cx, cy, 1.6, 1.6, 0.0), Color32::from_rgb(0xEC, 0xEE, 0xE8), Stroke::new(1.0, Color32::from_rgb(0xB9, 0xBE, 0xB5)));
+            poly(
+                &painter,
+                xf.rot_rect(cx, cy, 1.6, 1.6, 0.0),
+                Color32::from_rgb(0xEC, 0xEE, 0xE8),
+                Stroke::new(1.0, Color32::from_rgb(0xB9, 0xBE, 0xB5)),
+            );
             let off = Color32::from_rgb(0xDC, 0xDF, 0xD7);
             let (lens, core) = match led_color(lv) {
                 Some((col, k)) => (
-                    crate::widgets::lerp_color(off, crate::widgets::lerp_color(col, Color32::WHITE, 0.35), k),
-                    crate::widgets::lerp_color(off, crate::widgets::lerp_color(col, Color32::WHITE, 0.8), k),
+                    crate::widgets::lerp_color(
+                        off,
+                        crate::widgets::lerp_color(col, Color32::WHITE, 0.35),
+                        k,
+                    ),
+                    crate::widgets::lerp_color(
+                        off,
+                        crate::widgets::lerp_color(col, Color32::WHITE, 0.8),
+                        k,
+                    ),
                 ),
                 None => (off, off),
             };
@@ -303,7 +521,13 @@ impl BoardView {
             let b = pos2(rx - 6.0, a.y);
             painter.line_segment([a, b], lead);
             painter.circle_filled(a, 2.0, p.text3);
-            painter.text(pos2(rx, a.y - 9.0), Align2::LEFT_CENTER, name, label_font.clone(), p.text);
+            painter.text(
+                pos2(rx, a.y - 9.0),
+                Align2::LEFT_CENTER,
+                name,
+                label_font.clone(),
+                p.text,
+            );
             let (sw, hex) = match led_color(lv) {
                 Some((col, k)) => (
                     crate::widgets::lerp_color(Color32::BLACK, col, k),
@@ -314,16 +538,44 @@ impl BoardView {
                         (lv[2] * 255.0).round() as u8
                     ),
                 ),
-                None => (if p.dark { Color32::from_gray(20) } else { Color32::from_gray(40) }, "off".to_string()),
+                None => (
+                    if p.dark {
+                        Color32::from_gray(20)
+                    } else {
+                        Color32::from_gray(40)
+                    },
+                    "off".to_string(),
+                ),
             };
             let swr = Rect::from_min_size(pos2(rx + 42.0, a.y - 16.0), vec2(14.0, 14.0));
-            painter.rect(swr, egui::CornerRadius::same(4), sw, Stroke::new(1.0, p.separator), egui::StrokeKind::Inside);
-            painter.text(pos2(rx + 62.0, a.y - 9.0), Align2::LEFT_CENTER, hex, small.clone(), p.text2);
-            painter.text(pos2(rx, a.y + 9.0), Align2::LEFT_CENTER, pins, FontId::proportional(11.0), p.text2);
+            painter.rect(
+                swr,
+                egui::CornerRadius::same(4),
+                sw,
+                Stroke::new(1.0, p.separator),
+                egui::StrokeKind::Inside,
+            );
+            painter.text(
+                pos2(rx + 62.0, a.y - 9.0),
+                Align2::LEFT_CENTER,
+                hex,
+                small.clone(),
+                p.text2,
+            );
+            painter.text(
+                pos2(rx, a.y + 9.0),
+                Align2::LEFT_CENTER,
+                pins,
+                FontId::proportional(11.0),
+                p.text2,
+            );
         }
         let bx = xf.p(BOOT_BTN.0, 0.0).x;
         let top_y = xf.p(0.0, 0.0).y - 26.0;
-        painter.line_segment([xf.p(BOOT_BTN.0, BOOT_BTN.1 - 1.7), pos2(bx, top_y + 8.0)], lead);
+        painter.line_segment(
+            [xf.p(BOOT_BTN.0, BOOT_BTN.1 - 1.7), pos2(bx, top_y + 8.0)],
+            lead,
+        );
         painter.text(
             pos2(bx, top_y),
             Align2::CENTER_CENTER,
@@ -333,7 +585,10 @@ impl BoardView {
         );
         let ux = xf.p(USER_BTN.0, 0.0).x;
         let bot_y = xf.p(0.0, BOARD_H).y + 26.0;
-        painter.line_segment([xf.p(USER_BTN.0, USER_BTN.1 + 1.7), pos2(ux, bot_y - 8.0)], lead);
+        painter.line_segment(
+            [xf.p(USER_BTN.0, USER_BTN.1 + 1.7), pos2(ux, bot_y - 8.0)],
+            lead,
+        );
         let ulabel = if self.user_latched {
             "BUTTON · GP11 · latched"
         } else if user {
@@ -341,7 +596,13 @@ impl BoardView {
         } else {
             "BUTTON · GP11"
         };
-        painter.text(pos2(ux, bot_y), Align2::CENTER_CENTER, ulabel, label_font, if user { p.accent } else { p.text });
+        painter.text(
+            pos2(ux, bot_y),
+            Align2::CENTER_CENTER,
+            ulabel,
+            label_font,
+            if user { p.accent } else { p.text },
+        );
         painter.text(
             xf.p(0.0, TONGUE_Y0) - vec2(0.0, 12.0),
             Align2::LEFT_CENTER,
@@ -350,9 +611,12 @@ impl BoardView {
             p.text3,
         );
         if !running {
-            painter.rect_filled(body.expand(2.0), egui::CornerRadius::same(10), Color32::from_black_alpha(if p.dark { 90 } else { 50 }));
+            painter.rect_filled(
+                body.expand(2.0),
+                egui::CornerRadius::same(10),
+                Color32::from_black_alpha(if p.dark { 90 } else { 50 }),
+            );
         }
-        let _ = resp;
         input
     }
 
@@ -360,7 +624,12 @@ impl BoardView {
         let st = Stroke::new(xf.len(0.13).max(1.2), SILK);
         let q = |dx: f32, dy: f32| xf.p(x + dx * 0.95, y + dy * 0.95);
         let bez = |a: Pos2, b: Pos2, c: Pos2, d: Pos2| {
-            Shape::CubicBezier(CubicBezierShape::from_points_stroke([a, b, c, d], false, Color32::TRANSPARENT, st))
+            Shape::CubicBezier(CubicBezierShape::from_points_stroke(
+                [a, b, c, d],
+                false,
+                Color32::TRANSPARENT,
+                st,
+            ))
         };
         // body
         painter.add(bez(q(-2.6, 0.2), q(-2.2, 1.5), q(1.6, 1.6), q(2.4, 0.1)));
@@ -368,9 +637,17 @@ impl BoardView {
         // neck + head
         painter.add(bez(q(0.6, -0.1), q(0.0, -1.0), q(0.3, -2.4), q(1.2, -2.4)));
         painter.add(bez(q(1.2, -2.4), q(2.0, -2.4), q(2.1, -1.2), q(1.4, -0.5)));
-        painter.add(bez(q(-2.6, 0.2), q(-2.4, -0.4), q(-1.2, -0.1), q(-0.6, 0.1)));
+        painter.add(bez(
+            q(-2.6, 0.2),
+            q(-2.4, -0.4),
+            q(-1.2, -0.1),
+            q(-0.6, 0.1),
+        ));
         // beak
-        painter.add(Shape::line(vec![q(1.85, -1.9), q(2.8, -1.75), q(1.9, -1.45)], st));
+        painter.add(Shape::line(
+            vec![q(1.85, -1.9), q(2.8, -1.75), q(1.9, -1.45)],
+            st,
+        ));
         // eye + wing
         painter.circle_filled(q(1.25, -1.85), xf.len(0.13), SILK);
         painter.add(bez(q(-1.2, 0.3), q(-0.8, 0.9), q(0.4, 0.9), q(0.9, 0.4)));
@@ -396,7 +673,8 @@ fn glow(painter: &Painter, center: Pos2, radius: f32, col: Color32, k: f32) {
     let alpha_at = |t: f32| {
         // t: 0 centre .. 1 edge
         let d = t * GLOW_R;
-        let a = (1.15 * (-(d / 1.25).powi(2)).exp() + 0.7 * (-d / 2.1).exp()) * (1.0 - t).powf(1.15);
+        let a =
+            (1.15 * (-(d / 1.25).powi(2)).exp() + 0.7 * (-d / 2.1).exp()) * (1.0 - t).powf(1.15);
         (a * (0.45 + 0.75 * k)).clamp(0.0, 1.0)
     };
     let tint = |t: f32| {
@@ -415,10 +693,17 @@ fn glow(painter: &Painter, center: Pos2, radius: f32, col: Color32, k: f32) {
         let c = tint(t);
         for s in 0..segs {
             let ang = s as f32 / segs as f32 * std::f32::consts::TAU;
-            mesh.vertices.push(vtx(center + vec2(ang.cos(), ang.sin()) * radius * t, c, a));
+            mesh.vertices
+                .push(vtx(center + vec2(ang.cos(), ang.sin()) * radius * t, c, a));
         }
     }
-    let idx = |r: u32, s: u32| -> u32 { if r == 0 { 0 } else { 1 + (r - 1) * segs as u32 + (s % segs as u32) } };
+    let idx = |r: u32, s: u32| -> u32 {
+        if r == 0 {
+            0
+        } else {
+            1 + (r - 1) * segs as u32 + (s % segs as u32)
+        }
+    };
     for s in 0..segs as u32 {
         mesh.add_triangle(0, idx(1, s), idx(1, s + 1));
     }
@@ -430,6 +715,3 @@ fn glow(painter: &Painter, center: Pos2, radius: f32, col: Color32, k: f32) {
     }
     painter.add(Shape::mesh(mesh));
 }
-
-#[allow(dead_code)]
-fn _unused(_: Response) {}

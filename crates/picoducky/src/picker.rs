@@ -23,10 +23,13 @@ pub struct Picker {
 
 impl Default for Picker {
     fn default() -> Self {
-        let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from);
-        let mut p = Self { open: false, mode: PickMode::Firmware, dir: home, entries: Vec::new(), path_text: String::new() };
-        p.refresh();
-        p
+        Self {
+            open: false,
+            mode: PickMode::Firmware,
+            dir: std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from),
+            entries: Vec::new(),
+            path_text: String::new(),
+        }
     }
 }
 
@@ -55,7 +58,9 @@ impl Picker {
         self.mode = PickMode::Project;
         #[cfg(windows)]
         {
-            return rfd::FileDialog::new().set_title("Folder to copy onto CIRCUITPY").pick_folder();
+            return rfd::FileDialog::new()
+                .set_title("Folder to copy onto CIRCUITPY")
+                .pick_folder();
         }
         #[cfg(not(windows))]
         {
@@ -84,9 +89,13 @@ impl Picker {
                         }
                         let path = e.path();
                         let is_dir = path.is_dir();
-                        let ext = path.extension().map(|x| x.to_string_lossy().to_lowercase());
-                        let fw = matches!(ext.as_deref(), Some("uf2" | "elf"));
-                        if is_dir || (fw && self.mode == PickMode::Firmware) || self.mode == PickMode::Project {
+                        let fw = path.extension().is_some_and(|e| {
+                            e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("elf")
+                        });
+                        if is_dir
+                            || (fw && self.mode == PickMode::Firmware)
+                            || self.mode == PickMode::Project
+                        {
                             Some((name, path, is_dir))
                         } else {
                             None
@@ -95,7 +104,10 @@ impl Picker {
                     .collect()
             })
             .unwrap_or_default();
-        v.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+        v.sort_by(|a, b| {
+            b.2.cmp(&a.2)
+                .then(a.0.to_lowercase().cmp(&b.0.to_lowercase()))
+        });
         self.entries = v;
     }
 
@@ -116,15 +128,15 @@ impl Picker {
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Up").on_hover_text("Parent folder").clicked() {
-                    if let Some(parent) = self.dir.parent().map(Path::to_path_buf) {
-                        self.set_dir(&parent);
-                    }
+                if ui.button("Up").on_hover_text("Parent folder").clicked()
+                    && let Some(parent) = self.dir.parent().map(Path::to_path_buf)
+                {
+                    self.set_dir(&parent);
                 }
-                if ui.button("Home").clicked() {
-                    if let Some(h) = std::env::var_os("HOME") {
-                        self.set_dir(Path::new(&h));
-                    }
+                if ui.button("Home").clicked()
+                    && let Some(h) = std::env::var_os("HOME")
+                {
+                    self.set_dir(Path::new(&h));
                 }
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.path_text).desired_width(f32::INFINITY));
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -185,10 +197,10 @@ impl Picker {
         }
         if let Some(c) = &chosen {
             self.open = false;
-            if c.is_file() {
-                if let Some(parent) = c.parent() {
-                    self.dir = parent.to_path_buf();
-                }
+            if c.is_file()
+                && let Some(parent) = c.parent()
+            {
+                self.dir = parent.to_path_buf();
             }
         }
         chosen

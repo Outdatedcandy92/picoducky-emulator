@@ -1,6 +1,5 @@
-//! Serial console that talks to the board through the *operating system's*
-//! serial port (`/dev/ttyACM0`, `COM5`...), exactly like any terminal program
-//! would. Nothing here is emulated.
+//! Serial console over the operating system's serial port (`/dev/ttyACM0`,
+//! `COM5`...), the port a terminal program would open.
 
 use std::io::{Read, Write};
 use std::sync::Arc;
@@ -8,13 +7,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+#[derive(Default)]
 pub struct SerialConsole {
     pub port: Option<String>,
     conn: Option<Conn>,
     pub text: String,
     pub input: String,
     pub error: Option<String>,
-    pub auto: bool,
     history: Vec<String>,
     hist_pos: Option<usize>,
     last_probe: Option<Instant>,
@@ -38,28 +37,12 @@ enum EscState {
     OscEsc,
 }
 
-impl Default for SerialConsole {
-    fn default() -> Self {
-        Self {
-            port: None,
-            conn: None,
-            text: String::new(),
-            input: String::new(),
-            error: None,
-            auto: true,
-            history: Vec::new(),
-            hist_pos: None,
-            last_probe: None,
-            seen_since: None,
-            esc: EscState::Text,
-        }
-    }
-}
-
 impl SerialConsole {
     #[must_use]
     pub fn connected(&self) -> bool {
-        self.conn.as_ref().is_some_and(|c| c.alive.load(Ordering::Relaxed))
+        self.conn
+            .as_ref()
+            .is_some_and(|c| c.alive.load(Ordering::Relaxed))
     }
 
     /// Called every frame. `vid_pid` identifies the attached board.
@@ -85,8 +68,10 @@ impl SerialConsole {
             self.seen_since = None;
             return;
         }
-        if self.auto && self.conn.is_none() {
-            let due = self.last_probe.is_none_or(|t| t.elapsed() > Duration::from_millis(700));
+        if self.conn.is_none() {
+            let due = self
+                .last_probe
+                .is_none_or(|t| t.elapsed() > Duration::from_millis(700));
             if due {
                 self.last_probe = Some(Instant::now());
                 if let Some(name) = find_port(vid_pid) {
@@ -147,7 +132,11 @@ impl SerialConsole {
                     }
                     a.store(false, Ordering::Relaxed);
                 });
-                self.conn = Some(Conn { rx: in_rx, tx: out_tx, alive });
+                self.conn = Some(Conn {
+                    rx: in_rx,
+                    tx: out_tx,
+                    alive,
+                });
                 self.port = Some(name.to_string());
                 self.error = None;
             }
@@ -236,7 +225,12 @@ impl SerialConsole {
         const MAX: usize = 200_000;
         if self.text.len() > MAX {
             let cut = self.text.len() - MAX;
-            let cut = self.text.char_indices().map(|(i, _)| i).find(|&i| i >= cut).unwrap_or(cut);
+            let cut = self
+                .text
+                .char_indices()
+                .map(|(i, _)| i)
+                .find(|&i| i >= cut)
+                .unwrap_or(cut);
             self.text.drain(..cut);
         }
     }
@@ -252,9 +246,14 @@ fn find_port(vid_pid: Option<(u16, u16)>) -> Option<String> {
     #[cfg(not(target_os = "linux"))]
     {
         let (vid, pid) = vid_pid?;
-        serialport::available_ports().ok()?.into_iter().find_map(|p| match p.port_type {
-            serialport::SerialPortType::UsbPort(u) if u.vid == vid && u.pid == pid => Some(p.port_name),
-            _ => None,
-        })
+        serialport::available_ports()
+            .ok()?
+            .into_iter()
+            .find_map(|p| match p.port_type {
+                serialport::SerialPortType::UsbPort(u) if u.vid == vid && u.pid == pid => {
+                    Some(p.port_name)
+                }
+                _ => None,
+            })
     }
 }

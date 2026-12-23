@@ -21,15 +21,21 @@ fn cameras() -> String {
 #[ignore = "Requires signed usbip.app; attaches a real bulk UVC camera to this Mac"]
 fn bulk_uvc_camera_is_visible() {
     let _usb = super::lock_real_usb();
-    assert!(!cameras().contains(CAMERA), "Disconnect other TinyUSB cameras first");
-    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    assert!(
+        !cameras().contains(CAMERA),
+        "Disconnect other TinyUSB cameras first"
+    );
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
     let data = std::env::temp_dir().join(format!("picoducky-macos-uvc-{stamp}"));
     let mut board = TestBoard {
         emu: Emulator::start(data).unwrap(),
         attacher: Attacher::new(),
     };
-    let firmware =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/macos_usb/video_capture_bulk.uf2");
+    let firmware = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/macos_usb/video_capture_bulk.uf2");
     board.emu.send(Cmd::LoadFirmware(firmware));
     board.emu.send(Cmd::Connect(true));
     let mut last_poll = Instant::now() - Duration::from_secs(1);

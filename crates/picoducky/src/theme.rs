@@ -69,7 +69,11 @@ pub const DARK: Pal = Pal {
 
 #[must_use]
 pub fn pal(ctx: &egui::Context) -> Pal {
-    if ctx.global_style().visuals.dark_mode { DARK } else { LIGHT }
+    if ctx.global_style().visuals.dark_mode {
+        DARK
+    } else {
+        LIGHT
+    }
 }
 
 pub fn semibold(size: f32) -> FontId {
@@ -80,15 +84,21 @@ pub fn install(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert(
         "inter".into(),
-        Arc::new(FontData::from_static(include_bytes!("../assets/Inter-400.ttf"))),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/Inter-400.ttf"
+        ))),
     );
     fonts.font_data.insert(
         "inter-semibold".into(),
-        Arc::new(FontData::from_static(include_bytes!("../assets/Inter-600.ttf"))),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/Inter-600.ttf"
+        ))),
     );
     fonts.font_data.insert(
         "mono".into(),
-        Arc::new(FontData::from_static(include_bytes!("../assets/JetBrainsMono-400.ttf"))),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/JetBrainsMono-400.ttf"
+        ))),
     );
     let fallbacks: Vec<String> = fonts
         .families
@@ -100,9 +110,17 @@ pub fn install(ctx: &egui::Context) {
     fonts.families.insert(FontFamily::Proportional, prop);
     let mut semi = vec!["inter-semibold".to_string()];
     semi.extend(fallbacks.iter().cloned());
-    fonts.families.insert(FontFamily::Name("semibold".into()), semi);
+    fonts
+        .families
+        .insert(FontFamily::Name("semibold".into()), semi);
     let mut mono = vec!["mono".to_string()];
-    mono.extend(fonts.families.get(&FontFamily::Monospace).cloned().unwrap_or_default());
+    mono.extend(
+        fonts
+            .families
+            .get(&FontFamily::Monospace)
+            .cloned()
+            .unwrap_or_default(),
+    );
     fonts.families.insert(FontFamily::Monospace, mono);
     ctx.set_fonts(fonts);
 
@@ -134,7 +152,11 @@ pub fn install(ctx: &egui::Context) {
 }
 
 fn visuals(p: &Pal) -> Visuals {
-    let mut v = if p.dark { Visuals::dark() } else { Visuals::light() };
+    let mut v = if p.dark {
+        Visuals::dark()
+    } else {
+        Visuals::light()
+    };
     v.panel_fill = p.window;
     v.window_fill = p.card;
     v.window_stroke = Stroke::new(1.0, p.card_border);
@@ -152,7 +174,11 @@ fn visuals(p: &Pal) -> Visuals {
         color: Color32::from_black_alpha(if p.dark { 100 } else { 35 }),
     };
     v.menu_corner_radius = CornerRadius::same(8);
-    v.extreme_bg_color = if p.dark { Color32::from_rgb(0x1A, 0x1A, 0x1C) } else { Color32::WHITE };
+    v.extreme_bg_color = if p.dark {
+        Color32::from_rgb(0x1A, 0x1A, 0x1C)
+    } else {
+        Color32::WHITE
+    };
     v.faint_bg_color = p.sidebar;
     v.code_bg_color = p.control;
     v.override_text_color = None;
@@ -181,7 +207,6 @@ fn visuals(p: &Pal) -> Visuals {
         wv.corner_radius = r;
         wv.expansion = 0.0;
     }
-    w.hovered.bg_stroke = Stroke::NONE;
     w.active.bg_stroke = Stroke::new(1.0, p.accent);
     v
 }

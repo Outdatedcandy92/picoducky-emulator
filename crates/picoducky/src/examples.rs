@@ -24,7 +24,10 @@ pub fn list() -> Vec<Example> {
                 .map(|l| l.trim_start_matches('#').trim())
                 .collect::<Vec<_>>()
                 .join(" ");
-            let title = id.splitn(2, '_').nth(1).unwrap_or(&id).replace('_', " ");
+            let title = id
+                .split_once('_')
+                .map_or(id.as_str(), |(_, t)| t)
+                .replace('_', " ");
             let title = title[..1].to_uppercase() + &title[1..];
             Some(Example { id, title, summary })
         })
@@ -45,7 +48,10 @@ pub fn files(id: &str) -> Vec<(String, Vec<u8>)> {
     }
     fn rec(d: &Dir<'_>, out: &mut Vec<(String, Vec<u8>)>) {
         for f in d.files() {
-            out.push((f.path().to_string_lossy().replace('\\', "/"), f.contents().to_vec()));
+            out.push((
+                f.path().to_string_lossy().replace('\\', "/"),
+                f.contents().to_vec(),
+            ));
         }
         for sub in d.dirs() {
             rec(sub, out);
